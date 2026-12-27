@@ -1,0 +1,250 @@
+"""Strictly local OpenAI-compatible LLM client (LM Studio / Ollama / llama.cpp).
+
+v0.4.0: Lean, clock-aware prompting with a lightweight 2-step <think> CoT flow
+(1. react naturally in context, 2. optionally weave hint words without forcing it).
+Python strips <think>...</think> and handles all Russian replacement deterministically.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+from typing import Any
+from urllib.parse import urlparse
+
+import httpx
+
+from pingling.models import AppSettings, LLMProbeResult, MemoryExtractionResult
+
+_THINK_RE = re.compile(r"<think>.*?</think>", flags=re.DOTALL | re.IGNORECASE)
+_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", flags=re.DOTALL | re.IGNORECASE)
+_LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1", "[::1]"})
+
+
+class LLMUnavailableError(RuntimeError):
+    """Raised when the configured local LLM server cannot be reached or fails."""
+
+
+def normalize_base_url(base_url: str) -> str:
+    url = base_url.strip().rstrip("/")
+    if url.endswith("/v1"):
+        url = url[:-3]
+    return url
+
+
+def _is_loopback(url: str) -> bool:
+    return (urlparse(url).hostname or "").lower() in _LOOPBACK
+
+
+def extract_json_object(raw_text: str) -> dict[str, Any]:
+    cleaned = _THINK_RE.sub("", raw_text).strip()
+    fence = _FENCE_RE.search(cleaned)
+    if fence:
+        cleaned = fence.group(1).strip()
+    try:
+        parsed = json.loads(cleaned)
+        if isinstance(parsed, dict):
+            return parsed
+    except json.JSONDecodeError:
+        pass
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        parsed = json.loads(cleaned[start : end + 1])
+        if isinstance(parsed, dict):
+            return parsed
+    raise ValueError(f"Expected JSON object in LLM output, got: {cleaned[:180]!r}")
+
+
+def strip_reasoning(raw_text: str) -> str:
+    cleaned = _THINK_RE.sub("", raw_text).strip()
+    # Guard against unclosed <think> tags on truncated small-model outputs
+    if "<think>" in cleaned.lower():
+        idx = cleaned.lower().find("<think>")
+        cleaned = cleaned[:idx].strip()
+    return cleaned
+
+
+def probe_endpoint(base_url: str, api_key: str = "local", timeout: float = 2.5) -> LLMProbeResult:
+    norm = normalize_base_url(base_url)
+    headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    t0 = time.perf_counter()
+    try:
+        with httpx.Client(trust_env=not _is_loopback(norm), timeout=timeout) as client:
+            resp = client.get(f"{norm}/v1/models", headers=headers)
+            latency = round((time.perf_counter() - t0) * 1000.0, 1)
+            resp.raise_for_status()
+            data = resp.json()
+            models = [str(m["id"]) for m in data.get("data", []) if isinstance(m, dict) and m.get("id")]
+            return LLMProbeResult(reachable=True, base_url=norm, models=models, latency_ms=latency)
+    except Exception as exc:
+        return LLMProbeResult(reachable=False, base_url=norm, models=[], error=str(exc))
+
+
+MEMORY_SCHEMA: dict[str, Any] = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "pingling_memory_extract",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": {
+                "new_facts": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["new_facts"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+
+class LocalLLMClient:
+    def __init__(self, settings: AppSettings, transport: httpx.BaseTransport | None = None) -> None:
+        self.settings = settings
+        self.base_url = normalize_base_url(settings.llm_base_url)
+        self._transport = transport
+
+    def _client(self) -> httpx.Client:
+        return httpx.Client(
+            trust_env=not _is_loopback(self.base_url),
+            timeout=self.settings.llm_timeout_sec,
+            transport=self._transport,
+        )
+
+    def _headers(self) -> dict[str, str]:
+        return {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.settings.llm_api_key or 'local'}",
+        }
+
+    def _chat(
+        self,
+        messages: list[dict[str, str]],
+        temperature: float,
+        response_format: dict[str, Any] | None = None,
+        use_penalties: bool = False,
+    ) -> str:
+        url = f"{self.base_url}/v1/chat/completions"
+        body: dict[str, Any] = {
+            "model": self.settings.llm_model,
+            "messages": messages,
+            "temperature": temperature,
+        }
+        if response_format is not None:
+            body["response_format"] = response_format
+        if use_penalties:
+            body["presence_penalty"] = 0.3
+            body["frequency_penalty"] = 0.2
+        try:
+            with self._client() as client:
+                resp = client.post(url, headers=self._headers(), json=body)
+                if resp.status_code in (400, 422) and use_penalties:
+                    body.pop("presence_penalty", None)
+                    body.pop("frequency_penalty", None)
+                    resp = client.post(url, headers=self._headers(), json=body)
+                if resp.status_code in (400, 422) and response_format and response_format.get("type") == "json_schema":
+                    body["response_format"] = {"type": "json_object"}
+                    resp = client.post(url, headers=self._headers(), json=body)
+                resp.raise_for_status()
+                return str(resp.json()["choices"][0]["message"]["content"])
+        except httpx.HTTPError as exc:
+            raise LLMUnavailableError(
+                f"Local LLM server at {self.base_url} is unreachable or returned an error: {exc}"
+            ) from exc
+
+    def _chat_json(self, messages: list[dict[str, str]], schema: dict[str, Any]) -> dict[str, Any]:
+        raw = self._chat(messages, temperature=0.0, response_format=schema)
+        try:
+            return extract_json_object(raw)
+        except Exception:
+            repair = list(messages) + [
+                {"role": "assistant", "content": raw},
+                {"role": "user", "content": "Return ONLY a valid raw JSON object matching the schema."},
+            ]
+            return extract_json_object(self._chat(repair, temperature=0.0, response_format=schema))
+
+    def persona_reply_english(
+        self,
+        persona: dict[str, Any],
+        user_bio: dict[str, Any],
+        memory_facts: list[str],
+        history: list[dict[str, Any]],
+        hint_english_words: list[str],
+        time_context: str = "",
+        gap_context: str = "",
+        is_proactive: bool = False,
+        ask_user_to_ask: bool = False,
+        require_one_hint: bool = False,
+    ) -> str:
+        """Generate a natural, context-aware English WhatsApp reply using lean 2-step CoT."""
+        memory_block = "\n".join(f"- {f}" for f in memory_facts) if memory_facts else "- (none yet)"
+        hints_line = ", ".join(f'"{w}"' for w in hint_english_words) if hint_english_words else "(none)"
+
+        ctx_lines = [line for line in (time_context, gap_context) if line]
+        ctx_block = ("\n".join(f"- {line}" for line in ctx_lines) + "\n") if ctx_lines else ""
+
+        extra = ""
+        if is_proactive:
+            extra += "- You are texting Hambam first during your day — keep it brief and grounded.\n"
+        if ask_user_to_ask:
+            extra += "- Naturally leave room for Hambam to ask you a question.\n"
+
+        if require_one_hint and hint_english_words:
+            hint_rule = f"2. Include at least ONE of these exact English words/phrases naturally in your reply: {hints_line}.\n"
+        else:
+            hint_rule = f"2. Optional words: {hints_line}. Only include 1–2 if they fit your natural reply *without forcing it*. Zero is completely fine.\n"
+
+        sys_prompt = (
+            f"{persona['system_prompt']}\n"
+            f"User: {user_bio.get('name', 'Hambam')}, {user_bio.get('age', 26)}, "
+            f"{user_bio.get('role', 'visiting PhD researcher at St. Petersburg University')}.\n"
+            f"Now:\n{ctx_block}"
+            f"Memory & open plans:\n{memory_block}\n\n"
+            "How to reply (keep it lean, in 100% fluent ENGLISH only — no Russian or Cyrillic):\n"
+            "1. Think briefly inside <think>...</think>: what did Hambam just say, what's the time/situation, and how would you naturally react (answer his actual point/news, ask a real follow-up if needed, no filler 'thanks')?\n"
+            f"{hint_rule}"
+            "3. After </think>, write ONLY the final WhatsApp message (1–3 short sentences)."
+            + (f"\n{extra}" if extra else "")
+        )
+
+        messages: list[dict[str, str]] = [{"role": "system", "content": sys_prompt}]
+        for m in history[-14:]:
+            if m["sender"] == "system_event":
+                continue
+            role = "user" if m["sender"] == "user" else "assistant"
+            messages.append({"role": role, "content": str(m["text"])})
+        if is_proactive and (not history or history[-1]["sender"] != "user"):
+            messages.append(
+                {
+                    "role": "user",
+                    "content": "[Send Hambam a short spontaneous WhatsApp message in pure English.]",
+                }
+            )
+        return strip_reasoning(
+            self._chat(messages, temperature=self.settings.llm_temperature, use_penalties=True)
+        )
+
+    def extract_memory(
+        self,
+        persona: dict[str, Any],
+        recent_messages: list[dict[str, Any]],
+        existing_facts: list[str],
+    ) -> list[str]:
+        transcript = "\n".join(
+            f"{'Hambam' if m['sender'] == 'user' else persona['name']}: {m['text']}"
+            for m in recent_messages[-10:]
+            if m["sender"] in ("user", "persona")
+        )
+        sys_prompt = (
+            "Extract 0 to 3 concise durable facts or open plans/threads from this chat "
+            "(e.g., preferences, news, upcoming meetings, shared plans). "
+            "Skip greetings and duplicates. Return JSON: {\"new_facts\": [\"...\"]}."
+        )
+        parsed = self._chat_json(
+            [
+                {"role": "system", "content": sys_prompt},
+                {"role": "user", "content": json.dumps({"existing_facts": existing_facts, "recent_conversation": transcript}, ensure_ascii=False)},
+            ],
+            schema=MEMORY_SCHEMA,
+        )
+        return MemoryExtractionResult.model_validate(parsed).new_facts

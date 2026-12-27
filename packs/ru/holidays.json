@@ -1,0 +1,110 @@
+[
+  {
+    "month": 1,
+    "day": 1,
+    "name_en": "New Year's Day",
+    "name_ru": "Новый год",
+    "translit": "Novyy god",
+    "greeting_en": "S Novym godom! Russia's biggest holiday—families gather around Olivier salad, tangerines, and the midnight chimes.",
+    "is_official": true
+  },
+  {
+    "month": 1,
+    "day": 7,
+    "name_en": "Orthodox Christmas",
+    "name_ru": "Рождество Христово",
+    "translit": "Rozhdestvo Khristovo",
+    "greeting_en": "S Rozhdestvom! Celebrated following the Julian calendar with quiet family dinners and church services.",
+    "is_official": true
+  },
+  {
+    "month": 1,
+    "day": 25,
+    "name_en": "Tatiana's Day (Russian Students' Day)",
+    "name_ru": "День студента",
+    "translit": "Den' studenta",
+    "greeting_en": "S Dnyom studenta! Especially big around universities like SPbU—marking the end of winter exam season.",
+    "is_official": false
+  },
+  {
+    "month": 2,
+    "day": 23,
+    "name_en": "Defender of the Fatherland Day",
+    "name_ru": "День защитника Отечества",
+    "translit": "Den' zashchitnika Otechestva",
+    "greeting_en": "Public holiday honoring military service and, informally, men across Russia.",
+    "is_official": true
+  },
+  {
+    "month": 3,
+    "day": 8,
+    "name_en": "International Women's Day",
+    "name_ru": "Международный женский день",
+    "translit": "Mezhdunarodnyy zhenskiy den'",
+    "greeting_en": "S Vos'mym marta! Flower shops across Saint Petersburg sell out of tulips all morning.",
+    "is_official": true
+  },
+  {
+    "month": 4,
+    "day": 12,
+    "name_en": "Cosmonautics Day",
+    "name_ru": "День космонавтики",
+    "translit": "Den' kosmonavtiki",
+    "greeting_en": "S Dnyom kosmonavtiki! Marking Yuri Gagarin's first human spaceflight in 1961—huge in Russian science and tech culture.",
+    "is_official": false
+  },
+  {
+    "month": 5,
+    "day": 1,
+    "name_en": "Spring and Labor Day",
+    "name_ru": "Праздник Весны и Труда",
+    "translit": "Prazdnik Vesny i Truda",
+    "greeting_en": "Mir, trud, may! Signals the start of warm weather and the first weekend barbecues (shashlyk) of the year.",
+    "is_official": true
+  },
+  {
+    "month": 5,
+    "day": 9,
+    "name_en": "Victory Day",
+    "name_ru": "День Победы",
+    "translit": "Den' Pobedy",
+    "greeting_en": "S Dnyom Pobedy! A deeply solemn federal holiday commemorating the end of World War II in 1945.",
+    "is_official": true
+  },
+  {
+    "month": 6,
+    "day": 12,
+    "name_en": "Russia Day",
+    "name_ru": "День России",
+    "translit": "Den' Rossii",
+    "greeting_en": "S Dnyom Rossii! Mid-June national holiday—right in the middle of Saint Petersburg's White Nights.",
+    "is_official": true
+  },
+  {
+    "month": 9,
+    "day": 1,
+    "name_en": "Knowledge Day",
+    "name_ru": "День знаний",
+    "translit": "Den' znaniy",
+    "greeting_en": "S Dnyom znaniy! The traditional start of the academic year at schools and universities.",
+    "is_official": false
+  },
+  {
+    "month": 11,
+    "day": 4,
+    "name_en": "Unity Day",
+    "name_ru": "День народного единства",
+    "translit": "Den' narodnogo yedinstva",
+    "greeting_en": "S Dnyom narodnogo yedinstva! A federal public holiday marking national unity in 1612.",
+    "is_official": true
+  },
+  {
+    "month": 12,
+    "day": 31,
+    "name_en": "New Year's Eve",
+    "name_ru": "Канун Нового года",
+    "translit": "Kanun Novogo goda",
+    "greeting_en": "S nastupayushchim! People say this all day before midnight—meaning 'happy upcoming New Year!'",
+    "is_official": true
+  }
+]

@@ -1,0 +1,962 @@
+[
+  {
+    "level_id": 1,
+    "cefr_band": "A0",
+    "title": "A0 · First Hellos & Everyday Politeness",
+    "script_mode": "LATIN_INPUT_PASSIVE_CYRILLIC",
+    "theme_en": "Basic greetings, goodbyes, thanking, and getting someone's attention in St. Petersburg.",
+    "topic": "повседневность"
+  },
+  {
+    "level_id": 2,
+    "cefr_band": "A0",
+    "title": "A0 · Introductions, Survival Phrases & Questions",
+    "script_mode": "LATIN_INPUT_PASSIVE_CYRILLIC",
+    "theme_en": "Introducing yourself, signaling understanding, and asking simple questions.",
+    "topic": "повседневность"
+  },
+  {
+    "level_id": 3,
+    "cefr_band": "A0",
+    "title": "A0 · Home, City & Daily Essentials",
+    "script_mode": "LATIN_INPUT_PASSIVE_CYRILLIC",
+    "theme_en": "Core everyday nouns and quick requests around the apartment, lab, and Saint Petersburg.",
+    "topic": "повседневность"
+  },
+  {
+    "level_id": 4,
+    "cefr_band": "A1",
+    "title": "A1 · Communication",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around communication.",
+    "topic": "общение"
+  },
+  {
+    "level_id": 5,
+    "cefr_band": "A1",
+    "title": "A1 · Time",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around time.",
+    "topic": "время"
+  },
+  {
+    "level_id": 6,
+    "cefr_band": "A1",
+    "title": "A1 · People (1)",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 7,
+    "cefr_band": "A1",
+    "title": "A1 · People (2)",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 8,
+    "cefr_band": "A1",
+    "title": "A1 · People (3)",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 9,
+    "cefr_band": "A1",
+    "title": "A1 · Food",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around food.",
+    "topic": "еда"
+  },
+  {
+    "level_id": 10,
+    "cefr_band": "A1",
+    "title": "A1 · Home",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around home.",
+    "topic": "жильё"
+  },
+  {
+    "level_id": 11,
+    "cefr_band": "A1",
+    "title": "A1 · Shopping",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around shopping.",
+    "topic": "магазин"
+  },
+  {
+    "level_id": 12,
+    "cefr_band": "A1",
+    "title": "A1 · Transit",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around transit.",
+    "topic": "транспорт"
+  },
+  {
+    "level_id": 13,
+    "cefr_band": "A1",
+    "title": "A1 · Study & Work (1)",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around study & work.",
+    "topic": "учёба/работа"
+  },
+  {
+    "level_id": 14,
+    "cefr_band": "A1",
+    "title": "A1 · Study & Work (2)",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around study & work.",
+    "topic": "учёба/работа"
+  },
+  {
+    "level_id": 15,
+    "cefr_band": "A1",
+    "title": "A1 · Travel",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around travel.",
+    "topic": "путешествие"
+  },
+  {
+    "level_id": 16,
+    "cefr_band": "A1",
+    "title": "A1 · Leisure",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around leisure.",
+    "topic": "свободное время"
+  },
+  {
+    "level_id": 17,
+    "cefr_band": "A1",
+    "title": "A1 · Weather",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around weather.",
+    "topic": "погода"
+  },
+  {
+    "level_id": 18,
+    "cefr_band": "A1",
+    "title": "A1 · Health",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around health.",
+    "topic": "здоровье"
+  },
+  {
+    "level_id": 19,
+    "cefr_band": "A1",
+    "title": "A1 · Clothing",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around clothing.",
+    "topic": "одежда"
+  },
+  {
+    "level_id": 20,
+    "cefr_band": "A1",
+    "title": "A1 · Quantities & Measures",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around quantities & measures.",
+    "topic": "мера"
+  },
+  {
+    "level_id": 21,
+    "cefr_band": "A1",
+    "title": "A1 · Descriptions",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around descriptions.",
+    "topic": "описание"
+  },
+  {
+    "level_id": 22,
+    "cefr_band": "A1",
+    "title": "A1 · Thoughts & Feelings",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around thoughts & feelings.",
+    "topic": "внутренний мир"
+  },
+  {
+    "level_id": 23,
+    "cefr_band": "A1",
+    "title": "A1 · Nature",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around nature.",
+    "topic": "животные/растения"
+  },
+  {
+    "level_id": 24,
+    "cefr_band": "A1",
+    "title": "A1 · Society & Politics",
+    "script_mode": "OPTIONAL_CYRILLIC",
+    "theme_en": "A1 Russian vocabulary and natural expressions around society & politics.",
+    "topic": "политика"
+  },
+  {
+    "level_id": 25,
+    "cefr_band": "A2",
+    "title": "A2 · Communication",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around communication.",
+    "topic": "общение"
+  },
+  {
+    "level_id": 26,
+    "cefr_band": "A2",
+    "title": "A2 · Time",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around time.",
+    "topic": "время"
+  },
+  {
+    "level_id": 27,
+    "cefr_band": "A2",
+    "title": "A2 · People (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 28,
+    "cefr_band": "A2",
+    "title": "A2 · People (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 29,
+    "cefr_band": "A2",
+    "title": "A2 · People (3)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 30,
+    "cefr_band": "A2",
+    "title": "A2 · People (4)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 31,
+    "cefr_band": "A2",
+    "title": "A2 · Food",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around food.",
+    "topic": "еда"
+  },
+  {
+    "level_id": 32,
+    "cefr_band": "A2",
+    "title": "A2 · Home",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around home.",
+    "topic": "жильё"
+  },
+  {
+    "level_id": 33,
+    "cefr_band": "A2",
+    "title": "A2 · Shopping",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around shopping.",
+    "topic": "магазин"
+  },
+  {
+    "level_id": 34,
+    "cefr_band": "A2",
+    "title": "A2 · Transit",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around transit.",
+    "topic": "транспорт"
+  },
+  {
+    "level_id": 35,
+    "cefr_band": "A2",
+    "title": "A2 · Study & Work",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around study & work.",
+    "topic": "учёба/работа"
+  },
+  {
+    "level_id": 36,
+    "cefr_band": "A2",
+    "title": "A2 · Travel",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around travel.",
+    "topic": "путешествие"
+  },
+  {
+    "level_id": 37,
+    "cefr_band": "A2",
+    "title": "A2 · Leisure",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around leisure.",
+    "topic": "свободное время"
+  },
+  {
+    "level_id": 38,
+    "cefr_band": "A2",
+    "title": "A2 · Weather",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around weather.",
+    "topic": "погода"
+  },
+  {
+    "level_id": 39,
+    "cefr_band": "A2",
+    "title": "A2 · Health",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around health.",
+    "topic": "здоровье"
+  },
+  {
+    "level_id": 40,
+    "cefr_band": "A2",
+    "title": "A2 · Clothing",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around clothing.",
+    "topic": "одежда"
+  },
+  {
+    "level_id": 41,
+    "cefr_band": "A2",
+    "title": "A2 · Quantities & Measures",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around quantities & measures.",
+    "topic": "мера"
+  },
+  {
+    "level_id": 42,
+    "cefr_band": "A2",
+    "title": "A2 · Descriptions (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around descriptions.",
+    "topic": "описание"
+  },
+  {
+    "level_id": 43,
+    "cefr_band": "A2",
+    "title": "A2 · Descriptions (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around descriptions.",
+    "topic": "описание"
+  },
+  {
+    "level_id": 44,
+    "cefr_band": "A2",
+    "title": "A2 · Thoughts & Feelings",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around thoughts & feelings.",
+    "topic": "внутренний мир"
+  },
+  {
+    "level_id": 45,
+    "cefr_band": "A2",
+    "title": "A2 · Nature",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around nature.",
+    "topic": "животные/растения"
+  },
+  {
+    "level_id": 46,
+    "cefr_band": "A2",
+    "title": "A2 · Society & Politics",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "A2 Russian vocabulary and natural expressions around society & politics.",
+    "topic": "политика"
+  },
+  {
+    "level_id": 47,
+    "cefr_band": "B1",
+    "title": "B1 · Communication (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around communication.",
+    "topic": "общение"
+  },
+  {
+    "level_id": 48,
+    "cefr_band": "B1",
+    "title": "B1 · Time",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around time.",
+    "topic": "время"
+  },
+  {
+    "level_id": 49,
+    "cefr_band": "B1",
+    "title": "B1 · People (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 50,
+    "cefr_band": "B1",
+    "title": "B1 · People (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 51,
+    "cefr_band": "B1",
+    "title": "B1 · People (3)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 52,
+    "cefr_band": "B1",
+    "title": "B1 · People (4)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 53,
+    "cefr_band": "B1",
+    "title": "B1 · People (5)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 54,
+    "cefr_band": "B1",
+    "title": "B1 · Food",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around food.",
+    "topic": "еда"
+  },
+  {
+    "level_id": 55,
+    "cefr_band": "B1",
+    "title": "B1 · Home",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around home.",
+    "topic": "жильё"
+  },
+  {
+    "level_id": 56,
+    "cefr_band": "B1",
+    "title": "B1 · Shopping",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around shopping.",
+    "topic": "магазин"
+  },
+  {
+    "level_id": 57,
+    "cefr_band": "B1",
+    "title": "B1 · Transit",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around transit.",
+    "topic": "транспорт"
+  },
+  {
+    "level_id": 58,
+    "cefr_band": "B1",
+    "title": "B1 · Study & Work (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around study & work.",
+    "topic": "учёба/работа"
+  },
+  {
+    "level_id": 59,
+    "cefr_band": "B1",
+    "title": "B1 · Study & Work (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around study & work.",
+    "topic": "учёба/работа"
+  },
+  {
+    "level_id": 60,
+    "cefr_band": "B1",
+    "title": "B1 · Study & Work (3)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around study & work.",
+    "topic": "учёба/работа"
+  },
+  {
+    "level_id": 61,
+    "cefr_band": "B1",
+    "title": "B1 · Travel",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around travel.",
+    "topic": "путешествие"
+  },
+  {
+    "level_id": 62,
+    "cefr_band": "B1",
+    "title": "B1 · Leisure (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around leisure.",
+    "topic": "свободное время"
+  },
+  {
+    "level_id": 63,
+    "cefr_band": "B1",
+    "title": "B1 · Weather",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around weather.",
+    "topic": "погода"
+  },
+  {
+    "level_id": 64,
+    "cefr_band": "B1",
+    "title": "B1 · Health",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around health.",
+    "topic": "здоровье"
+  },
+  {
+    "level_id": 65,
+    "cefr_band": "B1",
+    "title": "B1 · Clothing",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around clothing.",
+    "topic": "одежда"
+  },
+  {
+    "level_id": 66,
+    "cefr_band": "B1",
+    "title": "B1 · Quantities & Measures",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around quantities & measures.",
+    "topic": "мера"
+  },
+  {
+    "level_id": 67,
+    "cefr_band": "B1",
+    "title": "B1 · Descriptions (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around descriptions.",
+    "topic": "описание"
+  },
+  {
+    "level_id": 68,
+    "cefr_band": "B1",
+    "title": "B1 · Descriptions (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around descriptions.",
+    "topic": "описание"
+  },
+  {
+    "level_id": 69,
+    "cefr_band": "B1",
+    "title": "B1 · Descriptions (3)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around descriptions.",
+    "topic": "описание"
+  },
+  {
+    "level_id": 70,
+    "cefr_band": "B1",
+    "title": "B1 · Thoughts & Feelings",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around thoughts & feelings.",
+    "topic": "внутренний мир"
+  },
+  {
+    "level_id": 71,
+    "cefr_band": "B1",
+    "title": "B1 · Nature",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around nature.",
+    "topic": "животные/растения"
+  },
+  {
+    "level_id": 72,
+    "cefr_band": "B1",
+    "title": "B1 · Society & Politics",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around society & politics.",
+    "topic": "политика"
+  },
+  {
+    "level_id": 73,
+    "cefr_band": "B1",
+    "title": "B1 · Core Vocabulary",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B1 Russian vocabulary and natural expressions around core vocabulary.",
+    "topic": "general"
+  },
+  {
+    "level_id": 74,
+    "cefr_band": "B2",
+    "title": "B2 · Communication (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around communication.",
+    "topic": "общение"
+  },
+  {
+    "level_id": 75,
+    "cefr_band": "B2",
+    "title": "B2 · Communication (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around communication.",
+    "topic": "общение"
+  },
+  {
+    "level_id": 76,
+    "cefr_band": "B2",
+    "title": "B2 · Communication (3)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around communication.",
+    "topic": "общение"
+  },
+  {
+    "level_id": 77,
+    "cefr_band": "B2",
+    "title": "B2 · Time",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around time.",
+    "topic": "время"
+  },
+  {
+    "level_id": 78,
+    "cefr_band": "B2",
+    "title": "B2 · People (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 79,
+    "cefr_band": "B2",
+    "title": "B2 · People (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 80,
+    "cefr_band": "B2",
+    "title": "B2 · People (3)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 81,
+    "cefr_band": "B2",
+    "title": "B2 · People (4)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 82,
+    "cefr_band": "B2",
+    "title": "B2 · People (5)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 83,
+    "cefr_band": "B2",
+    "title": "B2 · People (6)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 84,
+    "cefr_band": "B2",
+    "title": "B2 · People (7)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 85,
+    "cefr_band": "B2",
+    "title": "B2 · People (8)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around people.",
+    "topic": "люди"
+  },
+  {
+    "level_id": 86,
+    "cefr_band": "B2",
+    "title": "B2 · Food (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around food.",
+    "topic": "еда"
+  },
+  {
+    "level_id": 87,
+    "cefr_band": "B2",
+    "title": "B2 · Food (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around food.",
+    "topic": "еда"
+  },
+  {
+    "level_id": 88,
+    "cefr_band": "B2",
+    "title": "B2 · Food (3)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around food.",
+    "topic": "еда"
+  },
+  {
+    "level_id": 89,
+    "cefr_band": "B2",
+    "title": "B2 · Home (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around home.",
+    "topic": "жильё"
+  },
+  {
+    "level_id": 90,
+    "cefr_band": "B2",
+    "title": "B2 · Home (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around home.",
+    "topic": "жильё"
+  },
+  {
+    "level_id": 91,
+    "cefr_band": "B2",
+    "title": "B2 · Shopping (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around shopping.",
+    "topic": "магазин"
+  },
+  {
+    "level_id": 92,
+    "cefr_band": "B2",
+    "title": "B2 · Transit",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around transit.",
+    "topic": "транспорт"
+  },
+  {
+    "level_id": 93,
+    "cefr_band": "B2",
+    "title": "B2 · Study & Work (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around study & work.",
+    "topic": "учёба/работа"
+  },
+  {
+    "level_id": 94,
+    "cefr_band": "B2",
+    "title": "B2 · Study & Work (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around study & work.",
+    "topic": "учёба/работа"
+  },
+  {
+    "level_id": 95,
+    "cefr_band": "B2",
+    "title": "B2 · Study & Work (3)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around study & work.",
+    "topic": "учёба/работа"
+  },
+  {
+    "level_id": 96,
+    "cefr_band": "B2",
+    "title": "B2 · Study & Work (4)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around study & work.",
+    "topic": "учёба/работа"
+  },
+  {
+    "level_id": 97,
+    "cefr_band": "B2",
+    "title": "B2 · Travel",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around travel.",
+    "topic": "путешествие"
+  },
+  {
+    "level_id": 98,
+    "cefr_band": "B2",
+    "title": "B2 · Leisure (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around leisure.",
+    "topic": "свободное время"
+  },
+  {
+    "level_id": 99,
+    "cefr_band": "B2",
+    "title": "B2 · Leisure (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around leisure.",
+    "topic": "свободное время"
+  },
+  {
+    "level_id": 100,
+    "cefr_band": "B2",
+    "title": "B2 · Weather",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around weather.",
+    "topic": "погода"
+  },
+  {
+    "level_id": 101,
+    "cefr_band": "B2",
+    "title": "B2 · Health (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around health.",
+    "topic": "здоровье"
+  },
+  {
+    "level_id": 102,
+    "cefr_band": "B2",
+    "title": "B2 · Health (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around health.",
+    "topic": "здоровье"
+  },
+  {
+    "level_id": 103,
+    "cefr_band": "B2",
+    "title": "B2 · Clothing",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around clothing.",
+    "topic": "одежда"
+  },
+  {
+    "level_id": 104,
+    "cefr_band": "B2",
+    "title": "B2 · Quantities & Measures",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around quantities & measures.",
+    "topic": "мера"
+  },
+  {
+    "level_id": 105,
+    "cefr_band": "B2",
+    "title": "B2 · Descriptions (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around descriptions.",
+    "topic": "описание"
+  },
+  {
+    "level_id": 106,
+    "cefr_band": "B2",
+    "title": "B2 · Descriptions (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around descriptions.",
+    "topic": "описание"
+  },
+  {
+    "level_id": 107,
+    "cefr_band": "B2",
+    "title": "B2 · Descriptions (3)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around descriptions.",
+    "topic": "описание"
+  },
+  {
+    "level_id": 108,
+    "cefr_band": "B2",
+    "title": "B2 · Descriptions (4)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around descriptions.",
+    "topic": "описание"
+  },
+  {
+    "level_id": 109,
+    "cefr_band": "B2",
+    "title": "B2 · Descriptions (5)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around descriptions.",
+    "topic": "описание"
+  },
+  {
+    "level_id": 110,
+    "cefr_band": "B2",
+    "title": "B2 · Descriptions (6)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around descriptions.",
+    "topic": "описание"
+  },
+  {
+    "level_id": 111,
+    "cefr_band": "B2",
+    "title": "B2 · Descriptions (7)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around descriptions.",
+    "topic": "описание"
+  },
+  {
+    "level_id": 112,
+    "cefr_band": "B2",
+    "title": "B2 · Thoughts & Feelings (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around thoughts & feelings.",
+    "topic": "внутренний мир"
+  },
+  {
+    "level_id": 113,
+    "cefr_band": "B2",
+    "title": "B2 · Thoughts & Feelings (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around thoughts & feelings.",
+    "topic": "внутренний мир"
+  },
+  {
+    "level_id": 114,
+    "cefr_band": "B2",
+    "title": "B2 · Thoughts & Feelings (3)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around thoughts & feelings.",
+    "topic": "внутренний мир"
+  },
+  {
+    "level_id": 115,
+    "cefr_band": "B2",
+    "title": "B2 · Thoughts & Feelings (4)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around thoughts & feelings.",
+    "topic": "внутренний мир"
+  },
+  {
+    "level_id": 116,
+    "cefr_band": "B2",
+    "title": "B2 · Nature (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around nature.",
+    "topic": "животные/растения"
+  },
+  {
+    "level_id": 117,
+    "cefr_band": "B2",
+    "title": "B2 · Nature (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around nature.",
+    "topic": "животные/растения"
+  },
+  {
+    "level_id": 118,
+    "cefr_band": "B2",
+    "title": "B2 · Society & Politics (1)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around society & politics.",
+    "topic": "политика"
+  },
+  {
+    "level_id": 119,
+    "cefr_band": "B2",
+    "title": "B2 · Society & Politics (2)",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around society & politics.",
+    "topic": "политика"
+  },
+  {
+    "level_id": 120,
+    "cefr_band": "B2",
+    "title": "B2 · Core Vocabulary",
+    "script_mode": "CYRILLIC_MANDATORY",
+    "theme_en": "B2 Russian vocabulary and natural expressions around core vocabulary.",
+    "topic": "general"
+  }
+]

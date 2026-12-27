@@ -1,0 +1,31 @@
+{
+  "language_code": "ru",
+  "language_name": "Russian",
+  "native_name": "Русский",
+  "support_language": "en",
+  "version": "2.0.0",
+  "total_sublevels": 120,
+  "total_items": 3443,
+  "data_attribution": {
+    "name": "SMARTool data-rus-eng (A1-B2)",
+    "authors": "Bast, Janda, Kopotev, Lyashevskaya, McDonald, Nesset, Rakhilina",
+    "doi": "https://doi.org/10.18710/QNAPNE",
+    "url": "https://github.com/smartool/data-rus-eng",
+    "license": "CC BY 4.0"
+  },
+  "user_profile_default": {
+    "name": "Hambam",
+    "age": 26,
+    "gender": "male",
+    "role": "Visiting PhD researcher at St. Petersburg University",
+    "city": "Saint Petersburg"
+  },
+  "mastery_rules": {
+    "hit_delta": 0.35,
+    "partial_delta": 0.1,
+    "miss_delta": -0.2,
+    "item_mastered_score": 0.8,
+    "item_min_unassisted_hits": 2,
+    "sublevel_advance_ratio": 0.8
+  }
+}

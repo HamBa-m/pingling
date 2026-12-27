@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.venv/
+venv/
+
+# Runtime SQLite & scratch
+data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
+*.sqlite
+*.sqlite3
+*.db
+*.tmp
+
+# OS / IDE
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

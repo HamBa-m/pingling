@@ -1,0 +1,494 @@
+"""SQLite persistence layer for Pingling v0.3.0 (Diglot Weave + W=10 rolling window)."""
+from __future__ import annotations
+
+import json
+import sqlite3
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterator
+
+from pingling.models import AppSettings
+
+SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS user_profile (
+    user_id           TEXT PRIMARY KEY,
+    name              TEXT NOT NULL,
+    bio_json          TEXT NOT NULL,
+    current_level_id  INTEGER NOT NULL DEFAULT 1,
+    settings_json     TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS personas (
+    persona_id        TEXT PRIMARY KEY,
+    name              TEXT NOT NULL,
+    name_en           TEXT NOT NULL,
+    gender            TEXT NOT NULL,
+    age               INTEGER NOT NULL,
+    role              TEXT NOT NULL,
+    register          TEXT NOT NULL,
+    pronoun           TEXT NOT NULL,
+    avatar_color      TEXT NOT NULL,
+    avatar_initials   TEXT NOT NULL,
+    preferred_topics  TEXT NOT NULL,
+    active_windows    TEXT NOT NULL,
+    base_init_prob    REAL NOT NULL,
+    cooldown_hours    REAL NOT NULL,
+    max_unread        INTEGER NOT NULL DEFAULT 2,
+    system_prompt     TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sublevels (
+    level_id          INTEGER PRIMARY KEY,
+    cefr_band         TEXT NOT NULL,
+    title             TEXT NOT NULL,
+    script_mode       TEXT NOT NULL,
+    theme_en          TEXT NOT NULL,
+    topic             TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS items (
+    item_id           TEXT PRIMARY KEY,
+    level_id          INTEGER NOT NULL REFERENCES sublevels(level_id),
+    target_script     TEXT NOT NULL,
+    translit          TEXT NOT NULL,
+    english           TEXT NOT NULL,
+    pos               TEXT NOT NULL,
+    topic             TEXT NOT NULL,
+    register_fit      TEXT NOT NULL,
+    example_ru        TEXT,
+    example_en        TEXT,
+    source            TEXT NOT NULL,
+    media_ref         TEXT
+);
+
+CREATE TABLE IF NOT EXISTS item_mastery (
+    user_id           TEXT NOT NULL,
+    item_id           TEXT NOT NULL REFERENCES items(item_id),
+    score             REAL NOT NULL DEFAULT 0.0,
+    exposures         INTEGER NOT NULL DEFAULT 0,
+    asked_meaning     INTEGER NOT NULL DEFAULT 0,
+    unassisted_hits   INTEGER NOT NULL DEFAULT 0,
+    last_seen_at      TEXT,
+    mastered_at       TEXT,
+    PRIMARY KEY (user_id, item_id)
+);
+
+CREATE TABLE IF NOT EXISTS item_events (
+    event_id          TEXT PRIMARY KEY,
+    user_id           TEXT NOT NULL,
+    item_id           TEXT NOT NULL REFERENCES items(item_id),
+    message_id        TEXT NOT NULL,
+    clicked           INTEGER NOT NULL,
+    created_at        TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+    message_id        TEXT PRIMARY KEY,
+    persona_id        TEXT NOT NULL REFERENCES personas(persona_id),
+    sender            TEXT NOT NULL,
+    text              TEXT NOT NULL,
+    tokens_json       TEXT NOT NULL DEFAULT '[]',
+    injected_items    TEXT NOT NULL DEFAULT '[]',
+    clicked_items     TEXT NOT NULL DEFAULT '[]',
+    events_finalized  INTEGER NOT NULL DEFAULT 0,
+    is_proactive      INTEGER NOT NULL DEFAULT 0,
+    is_read           INTEGER NOT NULL DEFAULT 1,
+    media_ref         TEXT,
+    created_at        TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS persona_memory (
+    memory_id         TEXT PRIMARY KEY,
+    persona_id        TEXT NOT NULL REFERENCES personas(persona_id),
+    fact_text         TEXT NOT NULL,
+    importance        INTEGER NOT NULL DEFAULT 1,
+    created_at        TEXT NOT NULL,
+    updated_at        TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_items_level ON items(level_id);
+CREATE INDEX IF NOT EXISTS idx_messages_persona_time ON messages(persona_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_memory_persona ON persona_memory(persona_id, updated_at);
+CREATE INDEX IF NOT EXISTS idx_events_user_item ON item_events(user_id, item_id, created_at);
+"""
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+class PinglingDB:
+    def __init__(self, db_path: Path) -> None:
+        self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.transaction() as conn:
+            conn.executescript(SCHEMA_SQL)
+            # Lightweight forward-migration for existing v0.2 databases
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(messages)").fetchall()}
+            if "tokens_json" not in cols:
+                conn.execute("ALTER TABLE messages ADD COLUMN tokens_json TEXT NOT NULL DEFAULT '[]'")
+            if "clicked_items" not in cols:
+                conn.execute("ALTER TABLE messages ADD COLUMN clicked_items TEXT NOT NULL DEFAULT '[]'")
+            if "events_finalized" not in cols:
+                conn.execute("ALTER TABLE messages ADD COLUMN events_finalized INTEGER NOT NULL DEFAULT 0")
+
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(str(self.db_path), timeout=15.0)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON;")
+        conn.execute("PRAGMA journal_mode = WAL;")
+        conn.execute("PRAGMA synchronous = NORMAL;")
+        return conn
+
+    @contextmanager
+    def transaction(self) -> Iterator[sqlite3.Connection]:
+        conn = self._connect()
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    def sync_pack(self, pack_dir: Path, user_id: str = "default") -> dict[str, Any]:
+        pack_dir = Path(pack_dir)
+        manifest = json.loads((pack_dir / "manifest.json").read_text(encoding="utf-8"))
+        personas = json.loads((pack_dir / "personas.json").read_text(encoding="utf-8"))
+        sublevels = json.loads((pack_dir / "sublevels.json").read_text(encoding="utf-8"))
+        items = json.loads((pack_dir / "items.json").read_text(encoding="utf-8"))
+
+        with self.transaction() as conn:
+            for p in personas:
+                conn.execute(
+                    """
+                    INSERT INTO personas (
+                        persona_id, name, name_en, gender, age, role, register,
+                        pronoun, avatar_color, avatar_initials, preferred_topics,
+                        active_windows, base_init_prob, cooldown_hours, max_unread, system_prompt
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(persona_id) DO UPDATE SET
+                        name = excluded.name,
+                        name_en = excluded.name_en,
+                        gender = excluded.gender,
+                        age = excluded.age,
+                        role = excluded.role,
+                        register = excluded.register,
+                        pronoun = excluded.pronoun,
+                        avatar_color = excluded.avatar_color,
+                        avatar_initials = excluded.avatar_initials,
+                        preferred_topics = excluded.preferred_topics,
+                        active_windows = excluded.active_windows,
+                        base_init_prob = excluded.base_init_prob,
+                        cooldown_hours = excluded.cooldown_hours,
+                        max_unread = excluded.max_unread,
+                        system_prompt = excluded.system_prompt
+                    """,
+                    (
+                        p["persona_id"], p["name"], p["name_en"], p["gender"], int(p["age"]),
+                        p["role"], p["register"], p["pronoun"], p["avatar_color"], p["avatar_initials"],
+                        json.dumps(p["preferred_topics"], ensure_ascii=False),
+                        json.dumps(p["active_windows"], ensure_ascii=False),
+                        float(p["base_init_prob"]), float(p["cooldown_hours"]),
+                        int(p.get("max_unread_before_pause", 2)),
+                        p["system_prompt"],
+                    ),
+                )
+
+            conn.executemany(
+                """
+                INSERT INTO sublevels (level_id, cefr_band, title, script_mode, theme_en, topic)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(level_id) DO UPDATE SET
+                    cefr_band = excluded.cefr_band,
+                    title = excluded.title,
+                    script_mode = excluded.script_mode,
+                    theme_en = excluded.theme_en,
+                    topic = excluded.topic
+                """,
+                [
+                    (int(s["level_id"]), s["cefr_band"], s["title"], s["script_mode"], s["theme_en"], s["topic"])
+                    for s in sublevels
+                ],
+            )
+
+            conn.executemany(
+                """
+                INSERT INTO items (
+                    item_id, level_id, target_script, translit, english,
+                    pos, topic, register_fit, example_ru, example_en, source, media_ref
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(item_id) DO UPDATE SET
+                    level_id = excluded.level_id,
+                    target_script = excluded.target_script,
+                    translit = excluded.translit,
+                    english = excluded.english,
+                    pos = excluded.pos,
+                    topic = excluded.topic,
+                    register_fit = excluded.register_fit,
+                    example_ru = excluded.example_ru,
+                    example_en = excluded.example_en,
+                    source = excluded.source,
+                    media_ref = excluded.media_ref
+                """,
+                [
+                    (
+                        it["item_id"], int(it["level_id"]), it["target_script"], it["translit"],
+                        it["english"], it["pos"], it["topic"], it["register_fit"],
+                        it.get("example_ru"), it.get("example_en"), it["source"], it.get("media_ref"),
+                    )
+                    for it in items
+                ],
+            )
+
+            if conn.execute("SELECT user_id FROM user_profile WHERE user_id = ?", (user_id,)).fetchone() is None:
+                bio = manifest.get("user_profile_default", {})
+                conn.execute(
+                    """
+                    INSERT INTO user_profile (user_id, name, bio_json, current_level_id, settings_json)
+                    VALUES (?, ?, ?, 1, ?)
+                    """,
+                    (
+                        user_id,
+                        str(bio.get("name", "Hambam")),
+                        json.dumps(bio, ensure_ascii=False),
+                        json.dumps(AppSettings().model_dump(), ensure_ascii=False),
+                    ),
+                )
+        return manifest
+
+    def get_b1_b2_bounds(self) -> tuple[int, int]:
+        with self.transaction() as conn:
+            row_b1 = conn.execute("SELECT MIN(level_id) AS m FROM sublevels WHERE cefr_band = 'B1'").fetchone()
+            row_b2 = conn.execute("SELECT MAX(level_id) AS m FROM sublevels WHERE cefr_band = 'B2'").fetchone()
+            first_b1 = int(row_b1["m"]) if row_b1 and row_b1["m"] is not None else 999
+            last_b2 = int(row_b2["m"]) if row_b2 and row_b2["m"] is not None else 999
+            return first_b1, last_b2
+
+    def get_user_profile(self, user_id: str = "default") -> dict[str, Any]:
+        with self.transaction() as conn:
+            row = conn.execute("SELECT * FROM user_profile WHERE user_id = ?", (user_id,)).fetchone()
+            assert row is not None, f"User {user_id!r} not found"
+            d = dict(row)
+            d["bio"] = json.loads(d["bio_json"])
+            d["settings"] = AppSettings.model_validate(json.loads(d["settings_json"]))
+            return d
+
+    def update_settings(self, settings: AppSettings, user_id: str = "default") -> AppSettings:
+        with self.transaction() as conn:
+            conn.execute(
+                "UPDATE user_profile SET settings_json = ? WHERE user_id = ?",
+                (json.dumps(settings.model_dump(), ensure_ascii=False), user_id),
+            )
+        return settings
+
+    def update_user_profile(
+        self,
+        updates: dict[str, Any],
+        user_id: str = "default",
+    ) -> dict[str, Any]:
+        with self.transaction() as conn:
+            row = conn.execute("SELECT name, bio_json FROM user_profile WHERE user_id = ?", (user_id,)).fetchone()
+            assert row is not None, f"User {user_id!r} not found"
+            bio = json.loads(row["bio_json"])
+            bio.update(updates)
+            new_name = str(bio.get("name") or row["name"])
+            conn.execute(
+                "UPDATE user_profile SET name = ?, bio_json = ? WHERE user_id = ?",
+                (new_name, json.dumps(bio, ensure_ascii=False), user_id),
+            )
+            return bio
+
+    def get_sublevel(self, level_id: int) -> dict[str, Any]:
+        with self.transaction() as conn:
+            row = conn.execute("SELECT * FROM sublevels WHERE level_id = ?", (level_id,)).fetchone()
+            assert row is not None, f"Sublevel {level_id} not found"
+            return dict(row)
+
+    def list_personas(self) -> list[dict[str, Any]]:
+        with self.transaction() as conn:
+            rows = conn.execute("SELECT * FROM personas ORDER BY rowid ASC").fetchall()
+            out: list[dict[str, Any]] = []
+            for r in rows:
+                d = dict(r)
+                d["preferred_topics"] = json.loads(d["preferred_topics"])
+                d["active_windows"] = json.loads(d["active_windows"])
+                out.append(d)
+            return out
+
+    def get_persona(self, persona_id: str) -> dict[str, Any]:
+        with self.transaction() as conn:
+            row = conn.execute("SELECT * FROM personas WHERE persona_id = ?", (persona_id,)).fetchone()
+            assert row is not None, f"Persona {persona_id!r} not found"
+            d = dict(row)
+            d["preferred_topics"] = json.loads(d["preferred_topics"])
+            d["active_windows"] = json.loads(d["active_windows"])
+            return d
+
+    def get_persona_memory(self, persona_id: str, limit: int = 12) -> list[str]:
+        with self.transaction() as conn:
+            rows = conn.execute(
+                """
+                SELECT fact_text FROM persona_memory
+                WHERE persona_id = ?
+                ORDER BY importance DESC, updated_at DESC
+                LIMIT ?
+                """,
+                (persona_id, limit),
+            ).fetchall()
+            return [str(r["fact_text"]) for r in rows]
+
+    def add_persona_memory_facts(self, persona_id: str, facts: list[str], max_facts: int = 24) -> None:
+        clean = [f.strip() for f in facts if f and f.strip()]
+        if not clean:
+            return
+        now = _utc_now_iso()
+        with self.transaction() as conn:
+            existing = {
+                str(r["fact_text"]).strip().lower()
+                for r in conn.execute("SELECT fact_text FROM persona_memory WHERE persona_id = ?", (persona_id,)).fetchall()
+            }
+            for fact in clean:
+                if fact.lower() in existing:
+                    continue
+                conn.execute(
+                    """
+                    INSERT INTO persona_memory (memory_id, persona_id, fact_text, importance, created_at, updated_at)
+                    VALUES (?, ?, ?, 1, ?, ?)
+                    """,
+                    (uuid.uuid4().hex, persona_id, fact[:240], now, now),
+                )
+                existing.add(fact.lower())
+            conn.execute(
+                """
+                DELETE FROM persona_memory
+                WHERE persona_id = ? AND memory_id NOT IN (
+                    SELECT memory_id FROM persona_memory
+                    WHERE persona_id = ?
+                    ORDER BY importance DESC, updated_at DESC
+                    LIMIT ?
+                )
+                """,
+                (persona_id, persona_id, max_facts),
+            )
+
+    def get_messages(self, persona_id: str, limit: int = 80) -> list[dict[str, Any]]:
+        with self.transaction() as conn:
+            rows = conn.execute(
+                """
+                SELECT message_id, persona_id, sender, text, tokens_json,
+                       injected_items, clicked_items, events_finalized,
+                       is_proactive, is_read, media_ref, created_at
+                FROM (
+                    SELECT rowid AS _rid, message_id, persona_id, sender, text, tokens_json,
+                           injected_items, clicked_items, events_finalized,
+                           is_proactive, is_read, media_ref, created_at
+                    FROM messages
+                    WHERE persona_id = ?
+                    ORDER BY created_at DESC, _rid DESC
+                    LIMIT ?
+                ) ORDER BY created_at ASC, _rid ASC
+                """,
+                (persona_id, limit),
+            ).fetchall()
+            out: list[dict[str, Any]] = []
+            for r in rows:
+                d = dict(r)
+                d["tokens"] = json.loads(d.pop("tokens_json") or "[]")
+                d["injected_items"] = json.loads(d["injected_items"] or "[]")
+                d["clicked_items"] = json.loads(d["clicked_items"] or "[]")
+                d["events_finalized"] = bool(d["events_finalized"])
+                d["is_proactive"] = bool(d["is_proactive"])
+                d["is_read"] = bool(d["is_read"])
+                out.append(d)
+            return out
+
+    def mark_persona_read(self, persona_id: str) -> None:
+        with self.transaction() as conn:
+            conn.execute("UPDATE messages SET is_read = 1 WHERE persona_id = ? AND is_read = 0", (persona_id,))
+
+    def record_word_click(self, message_id: str, item_id: str) -> dict[str, Any]:
+        with self.transaction() as conn:
+            row = conn.execute(
+                "SELECT message_id, injected_items, clicked_items FROM messages WHERE message_id = ?",
+                (message_id,),
+            ).fetchone()
+            assert row is not None, f"Message {message_id!r} not found"
+            clicked = json.loads(row["clicked_items"] or "[]")
+            if item_id not in clicked:
+                clicked.append(item_id)
+                conn.execute(
+                    "UPDATE messages SET clicked_items = ? WHERE message_id = ?",
+                    (json.dumps(clicked), message_id),
+                )
+            # If the message was already finalized before this click, flip that event to clicked=1
+            conn.execute(
+                """
+                UPDATE item_events SET clicked = 1
+                WHERE message_id = ? AND item_id = ?
+                """,
+                (message_id, item_id),
+            )
+            return {"message_id": message_id, "item_id": item_id, "clicked_items": clicked}
+
+    def total_mastered_words(self, user_id: str = "default") -> int:
+        with self.transaction() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) AS c FROM item_mastery WHERE user_id = ? AND mastered_at IS NOT NULL",
+                (user_id,),
+            ).fetchone()
+            return int(row["c"]) if row else 0
+
+    def get_profile_stats(self, user_id: str = "default") -> dict[str, Any]:
+        """Return calm, non-leaky journey stats for the user's Profile modal."""
+        with self.transaction() as conn:
+            mastered = int(
+                conn.execute(
+                    "SELECT COUNT(*) AS c FROM item_mastery WHERE user_id = ? AND mastered_at IS NOT NULL",
+                    (user_id,),
+                ).fetchone()["c"]
+            )
+            seen = int(
+                conn.execute(
+                    "SELECT COUNT(*) AS c FROM item_mastery WHERE user_id = ? AND exposures > 0",
+                    (user_id,),
+                ).fetchone()["c"]
+            )
+            messages_sent = int(
+                conn.execute("SELECT COUNT(*) AS c FROM messages WHERE sender = 'user'").fetchone()["c"]
+            )
+            days_active = int(
+                conn.execute(
+                    "SELECT COUNT(DISTINCT substr(created_at, 1, 10)) AS c FROM messages WHERE sender = 'user'"
+                ).fetchone()["c"]
+            )
+            recent_rows = conn.execute(
+                """
+                SELECT i.translit, i.english
+                FROM item_mastery m
+                JOIN items i ON i.item_id = m.item_id
+                WHERE m.user_id = ? AND m.mastered_at IS NOT NULL
+                ORDER BY m.mastered_at DESC
+                LIMIT 8
+                """,
+                (user_id,),
+            ).fetchall()
+            recent = [{"translit": str(r["translit"]), "english": str(r["english"])} for r in recent_rows]
+            return {
+                "words_learned": mastered,
+                "words_seen": seen,
+                "messages_sent": messages_sent,
+                "days_active": days_active,
+                "recent_words": recent,
+            }
+
+    def reset_progress(self, user_id: str = "default") -> None:
+        with self.transaction() as conn:
+            conn.execute("DELETE FROM messages")
+            conn.execute("DELETE FROM persona_memory")
+            conn.execute("DELETE FROM item_events WHERE user_id = ?", (user_id,))
+            conn.execute("DELETE FROM item_mastery WHERE user_id = ?", (user_id,))
+            conn.execute("UPDATE user_profile SET current_level_id = 1 WHERE user_id = ?", (user_id,))

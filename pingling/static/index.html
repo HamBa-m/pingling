@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pingling</title>
+  <link rel="icon" type="image/x-icon" href="/static/favicons/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/favicons/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/static/favicons/favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/favicons/apple-touch-icon.png" />
+  <link rel="manifest" href="/static/favicons/site.webmanifest" />
+  <link rel="stylesheet" href="/static/styles.css?v=0.9.1" />
+</head>
+<body>
+  <div id="wa-shell" class="wa-shell">
+    <!-- Left Sidebar (Chat List) -->
+    <aside class="wa-sidebar">
+      <header class="wa-sidebar-header">
+        <div class="brand-group">
+          <div id="btn-profile" class="user-avatar clickable" title="Your profile">
+            <img id="sidebar-user-img" src="/static/avatars/user.jpg" alt="Profile" />
+          </div>
+          <div class="brand-text">
+            <span class="app-name">
+              Pingling
+              <span id="llm-dot" class="status-dot offline" title="Checking local LLM…"></span>
+            </span>
+            <span id="level-headline" class="level-headline">A0 · Starting out</span>
+          </div>
+        </div>
+        <div class="header-icons">
+          <span id="words-badge" class="words-pill" title="Total Russian words mastered across all levels">0 words</span>
+          <button id="btn-theme" class="icon-btn" type="button" title="Toggle light/dark theme">◐</button>
+          <button id="btn-settings" class="icon-btn" type="button" title="Settings">⚙</button>
+        </div>
+      </header>
+
+      <nav id="chat-list" class="chat-list" aria-label="Conversations"></nav>
+    </aside>
+
+    <!-- Right Chat Pane -->
+    <main class="wa-main">
+      <div id="empty-state" class="empty-state">
+        <div class="empty-logo"><img src="/static/avatars/pingling_bot.jpg" alt="Pingling" /></div>
+        <h2>Pingling</h2>
+        <p>Pick a friend or colleague on the left to start chatting in Saint Petersburg.</p>
+        <p class="empty-sub">No lessons. No flashcards. Just talk—and click any Russian word if it feels new.</p>
+      </div>
+
+      <section id="chat-view" class="chat-view hidden">
+        <header class="wa-chat-header">
+          <button id="btn-back" class="icon-btn back-btn" type="button" aria-label="Back to chats">←</button>
+          <div id="peer-header-trigger" class="chat-peer" title="View contact info">
+            <div id="peer-avatar" class="avatar"></div>
+            <div class="peer-meta">
+              <div id="peer-name" class="peer-name"></div>
+              <div id="peer-status" class="peer-status"></div>
+            </div>
+          </div>
+          <div class="header-right"></div>
+        </header>
+
+        <div class="feed-wrap">
+          <div id="message-list" class="message-list" role="log" aria-live="polite"></div>
+          <button id="btn-scroll-bottom" class="scroll-bottom-btn hidden" type="button" aria-label="Scroll to latest">↓</button>
+        </div>
+
+        <div id="chat-error" class="chat-error hidden"></div>
+
+        <footer class="wa-composer">
+          <button id="btn-emoji" class="icon-btn" type="button" title="Emoji">☺</button>
+          <button id="btn-kb" class="icon-btn kb-toggle" type="button" title="Cyrillic helper keys">Я</button>
+          <div id="emoji-drawer" class="composer-drawer hidden"></div>
+          <div id="cyrillic-drawer" class="composer-drawer hidden"></div>
+          <form id="message-form" class="message-form">
+            <textarea id="message-input" rows="1" placeholder="Type a message" autocomplete="off"></textarea>
+            <button id="btn-send" class="send-btn" type="submit" aria-label="Send message">➤</button>
+          </form>
+        </footer>
+      </section>
+    </main>
+
+    <!-- Contact Info Drawer -->
+    <aside id="contact-drawer" class="contact-drawer hidden" aria-label="Contact info">
+      <div class="drawer-head">
+        <span>Contact info</span>
+        <button id="btn-close-contact" class="icon-btn" type="button">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div id="contact-avatar" class="avatar drawer-avatar"></div>
+        <h3 id="contact-name" class="contact-name"></h3>
+        <div id="contact-phone" class="contact-role"></div>
+        <div class="contact-card">
+          <div class="contact-label">About</div>
+          <div id="contact-about" class="contact-about"></div>
+        </div>
+        <div class="contact-card">
+          <div class="contact-row"><span>Media, links and docs</span><strong>0</strong></div>
+        </div>
+        <div class="contact-card">
+          <label class="contact-action-row">
+            <span>Mute notifications</span>
+            <input id="contact-mute" type="checkbox" />
+          </label>
+        </div>
+        <div class="contact-card">
+          <button id="btn-clear-chat" class="contact-danger-btn" type="button">Clear chat</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="settings-title">Settings</h3>
+        <button id="btn-close-settings" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <form id="settings-form" class="settings-form">
+        <div class="settings-section">
+          <div class="settings-sec-label">Assistant</div>
+          <div class="preset-row">
+            <button class="preset-btn" data-url="http://127.0.0.1:1234" type="button">LM Studio</button>
+            <button class="preset-btn" data-url="http://127.0.0.1:11434" type="button">Ollama</button>
+            <button class="preset-btn" data-url="http://127.0.0.1:8080" type="button">llama.cpp</button>
+          </div>
+          <div class="model-preset-row">
+            <button class="model-pill" data-model="mistralai/ministral-3-3b" type="button">Ministral 3 3B</button>
+            <button class="model-pill" data-model="nvidia/nemotron-3-nano-4b" type="button">Nemotron 3 Nano 4B</button>
+            <button class="model-pill" data-model="google/gemma-4-e4b" type="button">Gemma 4 E4B</button>
+            <button class="model-pill" data-model="qwen/qwen3-vl-4b" type="button">Qwen3 VL 4B</button>
+          </div>
+          <div id="settings-status-line" class="settings-status-line">Checking connection…</div>
+          <div class="perf-strip" aria-label="Live performance indicators">
+            <div class="perf-cell">
+              <span class="perf-label">PING</span>
+              <strong id="perf-ping">—</strong>
+              <span id="perf-ping-bars" class="signal-bars"><i></i><i></i><i></i><i></i></span>
+            </div>
+            <div class="perf-cell">
+              <span class="perf-label">GPU</span>
+              <strong id="perf-gpu">—</strong>
+              <span id="perf-gpu-sub" class="perf-sub">VRAM</span>
+            </div>
+            <div class="perf-cell">
+              <span class="perf-label">CPU</span>
+              <strong id="perf-cpu">—</strong>
+              <span class="perf-sub">host</span>
+            </div>
+            <div class="perf-cell">
+              <span class="perf-label">RAM</span>
+              <strong id="perf-ram">—</strong>
+              <span id="perf-ram-sub" class="perf-sub">GB</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-sec-label">Chats</div>
+          <label class="toggle-line">
+            <span class="toggle-copy">
+              <strong>Proactive messages</strong>
+              <small>Let friends text you first during the day</small>
+            </span>
+            <input id="set-proactive" type="checkbox" class="switch-input" />
+          </label>
+        </div>
+
+        <details class="advanced-fold">
+          <summary>Advanced</summary>
+          <div class="advanced-body">
+            <label>
+              Server address
+              <input id="set-url" type="url" required />
+            </label>
+            <label>
+              Model
+              <input id="set-model" type="text" required />
+            </label>
+            <label>
+              API key
+              <input id="set-key" type="text" placeholder="local" />
+            </label>
+            <div class="adv-test-row">
+              <button id="btn-test" class="btn-secondary" type="button">Test connection</button>
+            </div>
+            <div id="probe-box" class="probe-box hidden"></div>
+          </div>
+        </details>
+
+        <div class="modal-actions">
+          <button id="btn-reset" class="btn-danger-link" type="button">Reset all chats</button>
+          <div class="spacer"></div>
+          <button class="btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- My Profile Modal -->
+  <div id="profile-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="profile-title">Profile</h3>
+        <button id="btn-close-profile" class="icon-btn" type="button">✕</button>
+      </div>
+      <div class="profile-hero">
+        <label class="avatar drawer-avatar avatar-upload-wrap" title="Click to change photo">
+          <img id="profile-user-img" src="/static/avatars/user.jpg" alt="Your photo" />
+          <span class="avatar-upload-overlay">Change</span>
+          <input id="prof-avatar-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+        </label>
+      </div>
+      <div class="profile-stats-card">
+        <div class="settings-sec-label">Journey</div>
+        <div class="profile-stats-grid">
+          <div class="pstat"><strong id="ps-learned">0</strong><span>Words learned</span></div>
+          <div class="pstat"><strong id="ps-seen">0</strong><span>Words seen</span></div>
+          <div class="pstat"><strong id="ps-msgs">0</strong><span>Messages sent</span></div>
+          <div class="pstat"><strong id="ps-days">0</strong><span>Days active</span></div>
+        </div>
+        <div id="ps-recent-wrap" class="ps-recent-wrap hidden">
+          <span class="settings-sec-label">Recently mastered</span>
+          <div id="ps-recent" class="ps-recent"></div>
+        </div>
+      </div>
+
+      <form id="profile-form" class="settings-form">
+        <div class="settings-section">
+          <label class="profile-field">
+            <span class="settings-sec-label">Name</span>
+            <input id="prof-name" type="text" maxlength="60" required />
+          </label>
+          <label class="profile-field">
+            <span class="settings-sec-label">About</span>
+            <input id="prof-about" type="text" maxlength="140" placeholder="visiting PhD researcher · SPbU" />
+          </label>
+          <label class="profile-field">
+            <span class="settings-sec-label">Context note (for chats)</span>
+            <input id="prof-role" type="text" maxlength="160" placeholder="Visiting PhD researcher at St. Petersburg University" />
+          </label>
+        </div>
+        <div id="profile-error" class="probe-box hidden"></div>
+        <div class="modal-actions">
+          <div class="spacer"></div>
+          <button class="btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=0.9.2"></script>
+</body>
+</html>

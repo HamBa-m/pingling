@@ -2,6 +2,14 @@
 
 All notable changes to Pingling are documented in this file. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.16.1] - 2026-12-28
+
+### Fixed & Polished
+- **Deduplicated `word_click` logs:** `record_word_click()` now logs only the first click per `(message_id, item_id)` pair instead of spamming repeated clicks.
+- **Cloud (BYOK) presets in Onboarding Step 2:** Added `Gemini`, `DeepSeek`, `OpenAI`, and `HuggingFace` presets plus a masked API key input directly inside the first-time setup wizard.
+- **Docs sync (`README.md`, `docs/DESIGN.md`):** Documented realistic reply pace, `✓ → ✓✓` read receipts, and the single-slot reply queue.
+- **Clean pytest output:** Silenced upstream Starlette `httpx2` deprecation warning in `pyproject.toml`.
+
 ## [0.16.0] - 2026-12-28
 
 ### Added

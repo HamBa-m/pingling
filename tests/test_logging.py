@@ -78,9 +78,10 @@ def test_logs_endpoints_and_no_raw_chat_leak(tmp_path: Path) -> None:
         r = client.post("/api/chats/artyom/messages", json={"text": secret_phrase})
         assert r.status_code == 200
 
-        # Click a word to verify word_click event
+        # Click the same word twice — should only log ONE word_click event
         first_id = r.json()["reply"]["injected_items"][0]
         msg_id = r.json()["reply"]["message_id"]
+        assert client.post(f"/api/messages/{msg_id}/click", json={"item_id": first_id}).status_code == 200
         assert client.post(f"/api/messages/{msg_id}/click", json={"item_id": first_id}).status_code == 200
 
         # Ensure metadata-only invariant: raw user text and raw LLM reply never appear in log
@@ -92,7 +93,7 @@ def test_logs_endpoints_and_no_raw_chat_leak(tmp_path: Path) -> None:
         records = [json.loads(line) for line in raw_log.splitlines() if line.strip()]
         event_names = {rec["event"] for rec in records}
         assert "llm_reply" in event_names
-        assert "word_click" in event_names
+        assert sum(1 for rec in records if rec["event"] == "word_click") == 1
 
         # Check dashboard HTML and API endpoints
         page = client.get("/logs")

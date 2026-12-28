@@ -587,7 +587,8 @@ class PinglingEngine:
 
     def record_word_click(self, message_id: str, item_id: str) -> dict[str, Any]:
         res = self.db.record_word_click(message_id, item_id)
-        log_event("word_click", message_id=message_id, item_id=item_id)
+        if res.get("is_new"):
+            log_event("word_click", message_id=message_id, item_id=item_id)
         # Recompute mastery immediately if that message was already finalized
         self._recompute_item_mastery([item_id], _utc_now().isoformat())
         return res

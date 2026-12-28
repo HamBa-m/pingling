@@ -28,7 +28,7 @@ No courses, no flashcards, no progress bars. Just text four characters living in
 | **Мария / Максим** | Close friend, 25 | Warm, expressive, café-hunter |
 | **Pingling ✓** | Official bot | Weekly reports, stats, Russian holidays *(works offline)* |
 
-Names & genders adapt to your profile (switchable in onboarding or **Profile**). Characters remember past chats, can text you first during the day (mute anyone in Contact Info), and notice if you go quiet for **2+ days** (sending one in-character check-in and reacting naturally when you return).
+Names & genders adapt to your profile (switchable in onboarding or **Profile**). Characters remember past chats, reply on realistic schedules (`✓` sent → `✓✓` read → `typing…`, toggleable in **Settings → Chats → Realistic reply pace**), text you first during the day (mute anyone in Contact Info), and notice if you go quiet for **2+ days** (sending one in-character check-in and reacting naturally when you return).
 
 ---
 

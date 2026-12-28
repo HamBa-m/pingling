@@ -62,8 +62,10 @@ SQLite WAL (data/pingling.sqlite)
 
 ---
 
-## 4. Proactive Scheduling & 48h Silence Check-ins
+## 4. Realistic Reply Pace, Proactive Scheduling & 48h Silence Check-ins
 
+- **Stochastic reply queue (`pingling/pace.py`, `reply_jobs` table):** When `realistic_pace` is enabled (default ON, toggleable in **Settings → Chats**), outgoing messages save immediately with single tick (`✓`) and schedule `read_at → typing_at → reply_at`. Contacts outside their `active_windows` wait until the next window opens (e.g., Monday `10:00` for Елена Сергеевна / Сергей Петрович).
+- **Single-slot serialization:** A daemon worker thread in `api.py` (1.5s tick) and `proactive/tick` share one non-blocking `_llm_lock`, preventing concurrent local-GPU `503` collisions.
 - Each persona has `active_windows`, `base_init_prob`, `cooldown_hours`, and `max_unread` (`Артём`/`Алина` and `Мария`/`Максим`: 24/7; `Дмитрий`/`Дарья`: work hours; `Елена Сергеевна`/`Сергей Петрович`: weekday office hours).
 - **48h silence rule (`SILENCE_THRESHOLD_HOURS = 48.0`):** When the user hasn't replied for ≥ 48 hours (and the last message is ≥ 48h old), any unmuted human persona can send **1 extra** check-in past `max_unread`, still respecting active windows.
 - **In-character prompt hint:** Appends a brief `Silence note:` line both on 48h+ proactive check-ins and when the user finally replies after ≥ 2 days away.

@@ -610,6 +610,7 @@
     syncGenderPills("onb", u.gender || "male");
     $("onb-url").value = s.llm_base_url || "http://127.0.0.1:1234";
     $("onb-model").value = s.llm_model || "nvidia/nemotron-3-nano-4b";
+    $("onb-key").value = s.llm_api_key || "local";
     $("onb-llm-status").textContent = "";
     $("onb-error").classList.add("hidden");
     showOnboardingStep(1);
@@ -1034,7 +1035,20 @@
     document.querySelectorAll(".onb-preset-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         $("onb-url").value = btn.dataset.url;
-        document.querySelectorAll(".onb-preset-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        if (btn.dataset.model) $("onb-model").value = btn.dataset.model;
+        document.querySelectorAll(".onb-preset-btn, .onb-cloud-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      });
+    });
+    document.querySelectorAll(".onb-cloud-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $("onb-url").value = btn.dataset.url;
+        $("onb-model").value = btn.dataset.model;
+        document.querySelectorAll(".onb-preset-btn, .onb-cloud-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        const keyEl = $("onb-key");
+        if (!keyEl.value.trim() || keyEl.value.trim() === "local") {
+          keyEl.value = "";
+          keyEl.focus();
+        }
       });
     });
     $("btn-onb-test").addEventListener("click", async () => {
@@ -1043,7 +1057,10 @@
       try {
         const r = await api("/api/settings/test-llm", {
           method: "POST",
-          body: JSON.stringify({ llm_base_url: $("onb-url").value.trim(), llm_api_key: "local" }),
+          body: JSON.stringify({
+            llm_base_url: $("onb-url").value.trim(),
+            llm_api_key: $("onb-key").value.trim() || "local",
+          }),
         });
         if (r.reachable) {
           status.textContent = `Connected (${r.latency_ms}ms)`;
@@ -1067,6 +1084,7 @@
           body: JSON.stringify({
             llm_base_url: $("onb-url").value.trim(),
             llm_model: $("onb-model").value.trim(),
+            llm_api_key: $("onb-key").value.trim() || "local",
           }),
         });
         const res = await api("/api/profile", {

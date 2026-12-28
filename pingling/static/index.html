@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/static/favicons/favicon-16x16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/static/favicons/apple-touch-icon.png" />
   <link rel="manifest" href="/static/favicons/site.webmanifest" />
-  <link rel="stylesheet" href="/static/styles.css?v=0.16.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=0.16.1" />
 </head>
 <body>
   <div id="wa-shell" class="wa-shell">
@@ -334,11 +334,19 @@
         </div>
 
         <div id="onb-step-2" class="settings-section hidden">
-          <p class="onb-note">Pingling chats run 100% locally via OpenAI-compatible servers. Pick the one you use (you can change it anytime in Settings).</p>
+          <p class="onb-note">Run 100% locally or use an optional cloud API key (stored locally in SQLite).</p>
+          <div class="settings-sec-label">Local</div>
           <div class="preset-row">
-            <button class="onb-preset-btn" data-url="http://127.0.0.1:1234" type="button">LM Studio</button>
-            <button class="onb-preset-btn" data-url="http://127.0.0.1:11434" type="button">Ollama</button>
-            <button class="onb-preset-btn" data-url="http://127.0.0.1:8080" type="button">llama.cpp</button>
+            <button class="onb-preset-btn" data-url="http://127.0.0.1:1234" data-model="nvidia/nemotron-3-nano-4b" type="button">LM Studio</button>
+            <button class="onb-preset-btn" data-url="http://127.0.0.1:11434" data-model="qwen2.5:7b" type="button">Ollama</button>
+            <button class="onb-preset-btn" data-url="http://127.0.0.1:8080" data-model="local" type="button">llama.cpp</button>
+          </div>
+          <div class="settings-sec-label" style="margin-top:4px;">Cloud (optional API key)</div>
+          <div class="cloud-preset-row">
+            <button class="onb-cloud-btn cloud-btn" data-url="https://generativelanguage.googleapis.com/v1beta/openai" data-model="gemini-2.5-flash-lite" type="button">Gemini</button>
+            <button class="onb-cloud-btn cloud-btn" data-url="https://api.deepseek.com/v1" data-model="deepseek-flash" type="button">DeepSeek</button>
+            <button class="onb-cloud-btn cloud-btn" data-url="https://api.openai.com/v1" data-model="gpt-6-luna" type="button">OpenAI</button>
+            <button class="onb-cloud-btn cloud-btn" data-url="https://router.huggingface.co/v1" data-model="meta-llama/Llama-3.1-8B-Instruct" type="button">HuggingFace</button>
           </div>
           <label class="profile-field">
             <span class="settings-sec-label">Server address</span>
@@ -347,6 +355,10 @@
           <label class="profile-field">
             <span class="settings-sec-label">Model name</span>
             <input id="onb-model" type="text" value="nvidia/nemotron-3-nano-4b" required />
+          </label>
+          <label class="profile-field">
+            <span class="settings-sec-label">API key <small style="font-weight:400;opacity:0.75;">(leave as <code>local</code> for local servers)</small></span>
+            <input id="onb-key" type="password" value="local" placeholder="local" autocomplete="off" />
           </label>
           <div class="adv-test-row">
             <button id="btn-onb-test" class="btn-secondary" type="button">Test connection</button>
@@ -363,6 +375,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=0.16.0"></script>
+  <script src="/static/app.js?v=0.16.1"></script>
 </body>
 </html>

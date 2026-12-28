@@ -462,7 +462,8 @@ class PinglingDB:
             ).fetchone()
             assert row is not None, f"Message {message_id!r} not found"
             clicked = json.loads(row["clicked_items"] or "[]")
-            if item_id not in clicked:
+            is_new = item_id not in clicked
+            if is_new:
                 clicked.append(item_id)
                 conn.execute(
                     "UPDATE messages SET clicked_items = ? WHERE message_id = ?",
@@ -476,7 +477,7 @@ class PinglingDB:
                 """,
                 (message_id, item_id),
             )
-            return {"message_id": message_id, "item_id": item_id, "clicked_items": clicked}
+            return {"message_id": message_id, "item_id": item_id, "clicked_items": clicked, "is_new": is_new}
 
     def total_mastered_words(self, user_id: str = "default") -> int:
         with self.transaction() as conn:

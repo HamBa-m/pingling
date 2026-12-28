@@ -28,7 +28,7 @@ def test_api_diglot_weave_click_and_offline_503(tmp_path: Path) -> None:
     client = TestClient(create_app(engine=eng))
 
     assert client.get("/").status_code == 200
-    assert client.get("/api/health").json()["version"] == "0.16.0"
+    assert client.get("/api/health").json()["version"] == "0.16.1"
 
     perf = client.get("/api/system/perf")
     assert perf.status_code == 200

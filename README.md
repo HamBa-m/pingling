@@ -26,7 +26,7 @@ No courses, no flashcards, no progress bars. Just text four characters living in
 | **Мария** | Close friend, 25 | Warm, expressive, café-hunter |
 | **Pingling ✓** | Official bot | Weekly reports, stats, Russian holidays *(works offline)* |
 
-Characters remember past chats and can text you first during the day (mute anyone in Contact Info).
+Characters remember past chats, can text you first during the day (mute anyone in Contact Info), and notice if you go quiet for **2+ days** (sending one in-character check-in and reacting naturally when you return).
 
 ---
 

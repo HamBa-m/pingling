@@ -20,13 +20,13 @@ No courses, no flashcards, no progress bars. Just text four characters living in
 
 | Name | Who they are | Style |
 | :--- | :--- | :--- |
-| **Артём** | Roommate, 28 | Casual, chaotic, night owl |
-| **Дмитрий** | Lab coworker, 30 | Dry, blunt, coffee-fueled |
-| **Елена Сергеевна** | PhD supervisor, 45 | Formal (`вы`), sharp, demanding |
-| **Мария** | Close friend, 25 | Warm, expressive, café-hunter |
+| **Артём / Алина** | Roommate, 28 | Casual, chaotic, night owl |
+| **Дмитрий / Дарья** | Lab coworker, 30 | Dry, blunt, coffee-fueled |
+| **Елена Сергеевна / Сергей Петрович** | PhD supervisor, 45 | Formal (`вы`), sharp, demanding |
+| **Мария / Максим** | Close friend, 25 | Warm, expressive, café-hunter |
 | **Pingling ✓** | Official bot | Weekly reports, stats, Russian holidays *(works offline)* |
 
-Characters remember past chats, can text you first during the day (mute anyone in Contact Info), and notice if you go quiet for **2+ days** (sending one in-character check-in and reacting naturally when you return).
+Names & genders adapt to your profile (switchable in onboarding or **Profile**). Characters remember past chats, can text you first during the day (mute anyone in Contact Info), and notice if you go quiet for **2+ days** (sending one in-character check-in and reacting naturally when you return).
 
 ---
 

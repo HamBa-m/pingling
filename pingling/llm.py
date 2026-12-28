@@ -18,6 +18,14 @@ from pingling.models import AppSettings, LLMProbeResult, MemoryExtractionResult
 
 _THINK_RE = re.compile(r"<think>.*?</think>", flags=re.DOTALL | re.IGNORECASE)
 _FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", flags=re.DOTALL | re.IGNORECASE)
+_LEADING_LABEL_RE = re.compile(
+    r"^\s*(?:\*{0,2}(?:message|reply|response|final message|whatsapp message)\s*:\s*\*{0,2}\s*)+",
+    flags=re.IGNORECASE,
+)
+_BRACKET_PLACEHOLDER_RE = re.compile(
+    r"\s*\[(?:briefly|insert|add|mention|your|topic|optional|if applicable|placeholder)[^\]]*\]",
+    flags=re.IGNORECASE,
+)
 _LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1", "[::1]"})
 
 
@@ -71,6 +79,14 @@ def strip_reasoning(raw_text: str) -> str:
     if "<think>" in cleaned.lower():
         idx = cleaned.lower().find("<think>")
         cleaned = cleaned[:idx].strip()
+    # Strip markdown/label wrappers small models sometimes emit (e.g. "**Message:**")
+    cleaned = _LEADING_LABEL_RE.sub("", cleaned).strip()
+    # Strip leaked instruction placeholders (e.g. "[briefly mention a relevant topic...]")
+    cleaned = _BRACKET_PLACEHOLDER_RE.sub("", cleaned)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned).strip()
+    # Strip accidental wrapping straight quotes around the whole message
+    if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] == '"':
+        cleaned = cleaned[1:-1].strip()
     return cleaned
 
 
@@ -206,16 +222,19 @@ class LocalLLMClient:
         else:
             hint_rule = f"2. Optional words: {hints_line}. Only include 1–2 if they fit your natural reply *without forcing it*. Zero is completely fine.\n"
 
+        user_name = user_bio.get("name", "Hambam")
+        persona_name = persona.get("name", "")
         sys_prompt = (
             f"{persona['system_prompt']}\n"
-            f"User: {user_bio.get('name', 'Hambam')}, {user_bio.get('age', 26)}, "
-            f"{user_bio.get('role', 'visiting PhD researcher at St. Petersburg University')}.\n"
+            f"You are {persona_name}. You are texting {user_name} ({user_bio.get('age', 26)}, "
+            f"{user_bio.get('role', 'visiting PhD researcher at St. Petersburg University')}). "
+            f"Never call {user_name} by your own name ({persona_name}).\n"
             f"Now:\n{ctx_block}"
             f"Memory & open plans:\n{memory_block}\n\n"
-            "How to reply (keep it lean, in 100% fluent ENGLISH only — no Russian or Cyrillic):\n"
-            "1. Think briefly inside <think>...</think>: what did Hambam just say, what's the time/situation, and how would you naturally react (answer his actual point/news, ask a real follow-up if needed, no filler 'thanks')?\n"
+            "Rules (100% fluent ENGLISH only — no Russian or Cyrillic):\n"
+            "1. Think briefly inside <think>...</think>: react to what they actually said, mind the time/situation, stay in character.\n"
             f"{hint_rule}"
-            "3. After </think>, write ONLY the final WhatsApp message (1–3 short sentences)."
+            "3. Output ONLY plain WhatsApp message text (1–3 short sentences). No **Message:** labels, no markdown, no [brackets] or placeholders, no outer quotes."
             + (f"\n{extra}" if extra else "")
         )
 

@@ -141,6 +141,11 @@ def test_strip_reasoning_handles_closed_and_unclosed_think() -> None:
 
     assert strip_reasoning("<think>plan</think>\nHey! What happened?") == "Hey! What happened?"
     assert strip_reasoning("Hey! <think>cut off") == "Hey!"
+    assert (
+        strip_reasoning("**Message:**\nGood morning! Nice to meet you [briefly mention a relevant topic if applicable; else omit].")
+        == "Good morning! Nice to meet you."
+    )
+    assert strip_reasoning('Reply: "See you at 10!"') == "See you at 10!"
 
 
 def test_api_base_url_for_local_and_cloud_providers() -> None:

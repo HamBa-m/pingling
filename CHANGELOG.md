@@ -2,6 +2,12 @@
 
 All notable changes to Pingling are documented in this file. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.16.2] - 2026-12-28
+
+### Fixed
+- **Small-model output sanitizer (`pingling/llm.py`):** Strips leaked `**Message:**` / `Reply:` prefixes, bracketed template placeholders (`[briefly mention ...]`), and wrapping quotes.
+- **Identity & formatting prompt rules (`pingling/llm.py`):** Explicitly tells the model who *it* is vs. who it is texting (prevents addressing the user by the persona's own name) and forbids markdown labels/brackets.
+
 ## [0.16.1] - 2026-12-28
 
 ### Fixed & Polished

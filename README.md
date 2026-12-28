@@ -1,6 +1,12 @@
 # Pingling
 
 [![Tests](https://github.com/HamBa-m/pingling/actions/workflows/test.yml/badge.svg)](https://github.com/HamBa-m/pingling/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/HamBa-m/pingling)](https://github.com/HamBa-m/pingling/releases/latest)
+[![Last Commit](https://img.shields.io/github/last-commit/HamBa-m/pingling)](https://github.com/HamBa-m/pingling/commits/main)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+[![License: MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-orange)](LICENSE)
+[![Dataset: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-4c1)](https://github.com/smartool/data-rus-eng)
 
 A calm, WhatsApp-style app for learning Russian just by chatting—**local-first** (`LM Studio`, `Ollama`, `llama.cpp`), with optional cloud API keys (`Gemini`, `DeepSeek`, `OpenAI`, `HuggingFace`).
 

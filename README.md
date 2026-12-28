@@ -8,6 +8,14 @@
 [![License: MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-orange)](LICENSE)
 [![Dataset: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-4c1)](https://github.com/smartool/data-rus-eng)
 
+![Ollama](https://img.shields.io/badge/Ollama-000000?logo=ollama&logoColor=white)
+![LM Studio](https://img.shields.io/badge/LM%20Studio-5B4FE9)
+![llama.cpp](https://img.shields.io/badge/llama.cpp-333333)
+![Gemini](https://img.shields.io/badge/Gemini-4285F4?logo=googlegemini&logoColor=white)
+![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE)
+![OpenAI](https://img.shields.io/badge/OpenAI-412991?logo=openai&logoColor=white)
+![HuggingFace](https://img.shields.io/badge/HuggingFace-FFD21E?logo=huggingface&logoColor=black)
+
 A calm, WhatsApp-style app for learning Russian just by chatting—**local-first** (`LM Studio`, `Ollama`, `llama.cpp`), with optional cloud API keys (`Gemini`, `DeepSeek`, `OpenAI`, `HuggingFace`).
 
 No courses, no flashcards, no progress bars. Just text four characters living in Saint Petersburg while Russian words naturally slip into the conversation.

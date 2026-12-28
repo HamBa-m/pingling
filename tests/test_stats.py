@@ -30,9 +30,25 @@ def test_learning_stats_endpoint_and_active_russian(tmp_path: Path) -> None:
     )
     client = TestClient(create_app(engine=eng))
 
-    # Send one pure English message and one using Russian translit + one with Cyrillic
-    assert client.post("/api/chats/artyom/messages", json={"text": "Hey bro, just got home"}).status_code == 200
-    assert client.post("/api/chats/artyom/messages", json={"text": "Privet! Spasibo for dinner"}).status_code == 200
+    # 1. Pure English + an unexposed Russian loanword/translit should NOT count
+    assert client.post("/api/chats/artyom/messages", json={"text": "Hey bro, just got home from the bank"}).status_code == 200
+
+    # Expose 'privet' by inserting a mock mastery row (exposures > 0) for active translit detection
+    with eng.db.transaction() as conn:
+        row = conn.execute("SELECT item_id FROM items WHERE LOWER(translit) = 'privet' LIMIT 1").fetchone()
+        assert row is not None
+        conn.execute(
+            """
+            INSERT INTO item_mastery (user_id, item_id, score, exposures, asked_meaning, unassisted_hits)
+            VALUES (?, ?, 0.0, 1, 0, 0)
+            ON CONFLICT(user_id, item_id) DO UPDATE SET exposures = exposures + 1
+            """,
+            (eng.user_id, row["item_id"]),
+        )
+
+    # 2. Exposed translit ('privet') SHOULD count
+    assert client.post("/api/chats/artyom/messages", json={"text": "Privet! How are you?"}).status_code == 200
+    # 3. Cyrillic SHOULD always count even if unexposed
     assert client.post("/api/chats/mariya/messages", json={"text": "Привет, coffee?"}).status_code == 200
 
     # Click one Russian word on the latest reply so clicks > 0

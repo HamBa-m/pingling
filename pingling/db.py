@@ -528,8 +528,17 @@ class PinglingDB:
             messages_sent = len(user_msgs)
             days_active = len({str(r["created_at"])[:10] for r in user_msgs})
 
-            # Build safe transliteration vocabulary for active Russian detection
-            translit_rows = conn.execute("SELECT DISTINCT LOWER(translit) AS t FROM items").fetchall()
+            # Build transliteration vocabulary ONLY from words already exposed to the user
+            # (prevents false positives from unexposed English/Russian loanwords like bank, park, plan)
+            translit_rows = conn.execute(
+                """
+                SELECT DISTINCT LOWER(i.translit) AS t
+                FROM items i
+                JOIN item_mastery m ON m.item_id = i.item_id
+                WHERE m.user_id = ? AND m.exposures > 0
+                """,
+                (user_id,),
+            ).fetchall()
             ru_vocab: set[str] = set()
             for r in translit_rows:
                 tok = str(r["t"] or "").strip()

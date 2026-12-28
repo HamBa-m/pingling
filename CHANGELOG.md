@@ -2,6 +2,11 @@
 
 All notable changes to Pingling are documented in this file. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.11.1] - 2026-12-28
+
+### Fixed
+- **Active Russian false positives (`GET /api/stats`):** Transliteration matching now checks only words already exposed to the user (`item_mastery.exposures > 0`) instead of the entire 3,443-word pack, preventing English/Russian loanwords from inflating the metric. Cyrillic characters continue to count unconditionally.
+
 ## [0.11.0] - 2026-12-28
 
 ### Added

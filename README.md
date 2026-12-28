@@ -6,6 +6,19 @@ A calm, WhatsApp-style app for learning Russian just by chatting—**local-first
 
 No courses, no flashcards, no progress bars. Just text four characters living in Saint Petersburg while Russian words naturally slip into the conversation.
 
+![Pingling Home](docs/assets/home.jpg)
+
+| Chat & Meaning Popover | Learning Stats (`/stats`) |
+| :---: | :---: |
+| ![Chat view with Russian word popover](docs/assets/chat.png) | ![Learning Stats dashboard](docs/assets/stats.png) |
+
+<details>
+<summary>Settings (Local & Cloud presets + live GPU/CPU/RAM telemetry)</summary>
+
+![Settings modal](docs/assets/settings.png)
+
+</details>
+
 ---
 
 ## How It Works

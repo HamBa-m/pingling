@@ -2,14 +2,27 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import uuid
+from collections import defaultdict
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
 from pingling.models import AppSettings
+
+_CYRILLIC_RE = re.compile(r"[\u0400-\u04FF]")
+_WORD_RE = re.compile(r"[a-zA-Z0-9']+")
+# Short transliterations that collide with everyday English words
+_AMBIGUOUS_TRANSLIT = frozenset({
+    "a", "i", "v", "k", "s", "o", "u", "no", "to", "on", "my", "do", "so",
+    "in", "is", "it", "or", "as", "at", "be", "by", "he", "me", "we", "up",
+    "go", "an", "am", "of", "net", "bar", "cat", "son", "tam", "dom", "rok",
+    "mir", "dar", "sad", "ton", "rot", "kot", "bit", "mat", "var", "got",
+    "god", "ves", "let", "ten", "sam", "tut", "kak", "vot",
+})
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS user_profile (
@@ -483,6 +496,221 @@ class PinglingDB:
                 "messages_sent": messages_sent,
                 "days_active": days_active,
                 "recent_words": recent,
+            }
+
+    def get_learning_stats(self, user_id: str = "default", days: int = 14) -> dict[str, Any]:
+        """Return learning analytics from SQLite without leaking current-sublevel distance."""
+        days = max(7, min(90, int(days)))
+        today = datetime.now(timezone.utc).date()
+        day_keys = [(today - timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1)]
+
+        with self.transaction() as conn:
+            mastered = int(
+                conn.execute(
+                    "SELECT COUNT(*) AS c FROM item_mastery WHERE user_id = ? AND mastered_at IS NOT NULL",
+                    (user_id,),
+                ).fetchone()["c"]
+            )
+            seen = int(
+                conn.execute(
+                    "SELECT COUNT(*) AS c FROM item_mastery WHERE user_id = ? AND exposures > 0",
+                    (user_id,),
+                ).fetchone()["c"]
+            )
+            user_msgs = conn.execute(
+                """
+                SELECT persona_id, text, created_at
+                FROM messages
+                WHERE sender = 'user' AND persona_id != 'pingling_bot'
+                ORDER BY created_at ASC
+                """
+            ).fetchall()
+            messages_sent = len(user_msgs)
+            days_active = len({str(r["created_at"])[:10] for r in user_msgs})
+
+            # Build safe transliteration vocabulary for active Russian detection
+            translit_rows = conn.execute("SELECT DISTINCT LOWER(translit) AS t FROM items").fetchall()
+            ru_vocab: set[str] = set()
+            for r in translit_rows:
+                tok = str(r["t"] or "").strip()
+                if not tok:
+                    continue
+                if " " in tok:
+                    continue
+                tok_clean = tok.strip(".,?!\"'()")
+                if len(tok_clean) >= 3 and tok_clean not in _AMBIGUOUS_TRANSLIT:
+                    ru_vocab.add(tok_clean)
+
+            active_ru_msgs = 0
+            daily_msgs: dict[str, int] = defaultdict(int)
+            daily_ru_msgs: dict[str, int] = defaultdict(int)
+            persona_user_msgs: dict[str, int] = defaultdict(int)
+            for r in user_msgs:
+                txt = str(r["text"] or "")
+                dkey = str(r["created_at"])[:10]
+                pid = str(r["persona_id"])
+                daily_msgs[dkey] += 1
+                persona_user_msgs[pid] += 1
+                has_ru = bool(_CYRILLIC_RE.search(txt))
+                if not has_ru:
+                    words = {w.lower() for w in _WORD_RE.findall(txt)}
+                    if words & ru_vocab:
+                        has_ru = True
+                if has_ru:
+                    active_ru_msgs += 1
+                    daily_ru_msgs[dkey] += 1
+
+            # Reading events (finalized exposures & clicks)
+            ev_rows = conn.execute(
+                """
+                SELECT clicked, substr(created_at, 1, 10) AS d
+                FROM item_events
+                WHERE user_id = ?
+                """,
+                (user_id,),
+            ).fetchall()
+            total_events = len(ev_rows)
+            total_clicks = sum(1 for r in ev_rows if int(r["clicked"]) == 1)
+            clean_rate = round(((total_events - total_clicks) / total_events) * 100.0, 1) if total_events else None
+
+            daily_exp: dict[str, int] = defaultdict(int)
+            daily_clicks: dict[str, int] = defaultdict(int)
+            for r in ev_rows:
+                dkey = str(r["d"])
+                daily_exp[dkey] += 1
+                if int(r["clicked"]) == 1:
+                    daily_clicks[dkey] += 1
+
+            daily_series = []
+            for dkey in day_keys:
+                exp = daily_exp.get(dkey, 0)
+                clk = daily_clicks.get(dkey, 0)
+                rate = round(((exp - clk) / exp) * 100.0, 1) if exp else None
+                daily_series.append({
+                    "date": dkey,
+                    "messages_sent": daily_msgs.get(dkey, 0),
+                    "active_ru_messages": daily_ru_msgs.get(dkey, 0),
+                    "exposures": exp,
+                    "clicks": clk,
+                    "clean_read_rate_pct": rate,
+                })
+
+            # Persona breakdown (human personas only)
+            persona_rows = conn.execute(
+                "SELECT persona_id, name, avatar_color FROM personas WHERE persona_id != 'pingling_bot' ORDER BY rowid ASC"
+            ).fetchall()
+            p_msg_rows = conn.execute(
+                """
+                SELECT persona_id, injected_items
+                FROM messages
+                WHERE sender = 'persona' AND persona_id != 'pingling_bot'
+                """
+            ).fetchall()
+            persona_replies: dict[str, int] = defaultdict(int)
+            persona_exposures: dict[str, int] = defaultdict(int)
+            for r in p_msg_rows:
+                pid = str(r["persona_id"])
+                persona_replies[pid] += 1
+                try:
+                    inj = json.loads(r["injected_items"] or "[]")
+                    persona_exposures[pid] += len(inj)
+                except Exception:
+                    pass
+
+            by_persona = [
+                {
+                    "persona_id": str(r["persona_id"]),
+                    "name": str(r["name"]),
+                    "avatar_color": str(r["avatar_color"]),
+                    "user_messages": persona_user_msgs.get(str(r["persona_id"]), 0),
+                    "persona_messages": persona_replies.get(str(r["persona_id"]), 0),
+                    "exposures": persona_exposures.get(str(r["persona_id"]), 0),
+                }
+                for r in persona_rows
+            ]
+
+            # Mastered counts per CEFR band (no denominator -> keeps surprise level-ups intact)
+            band_rows = conn.execute(
+                """
+                SELECT s.cefr_band, COUNT(*) AS c
+                FROM item_mastery m
+                JOIN items i ON i.item_id = m.item_id
+                JOIN sublevels s ON s.level_id = i.level_id
+                WHERE m.user_id = ? AND m.mastered_at IS NOT NULL
+                GROUP BY s.cefr_band
+                """,
+                (user_id,),
+            ).fetchall()
+            band_map = {str(r["cefr_band"]): int(r["c"]) for r in band_rows}
+            mastered_by_band = [
+                {"band": b, "count": band_map.get(b, 0)}
+                for b in ("A0", "A1", "A2", "B1", "B2")
+            ]
+
+            # Hardest words (most clicked / lowest rolling score)
+            hard_rows = conn.execute(
+                """
+                SELECT i.translit, i.target_script, i.english,
+                       m.exposures, m.asked_meaning, m.score, m.mastered_at
+                FROM item_mastery m
+                JOIN items i ON i.item_id = m.item_id
+                WHERE m.user_id = ? AND m.exposures > 0 AND m.mastered_at IS NULL
+                ORDER BY m.asked_meaning DESC, m.score ASC, m.exposures DESC
+                LIMIT 12
+                """,
+                (user_id,),
+            ).fetchall()
+            hardest_words = [
+                {
+                    "translit": str(r["translit"]),
+                    "target_script": str(r["target_script"]),
+                    "english": str(r["english"]),
+                    "exposures": int(r["exposures"]),
+                    "clicks": int(r["asked_meaning"]),
+                    "score_pct": round(float(r["score"]) * 100.0, 0),
+                }
+                for r in hard_rows
+            ]
+
+            # Recently mastered words
+            recent_rows = conn.execute(
+                """
+                SELECT i.translit, i.target_script, i.english, m.mastered_at
+                FROM item_mastery m
+                JOIN items i ON i.item_id = m.item_id
+                WHERE m.user_id = ? AND m.mastered_at IS NOT NULL
+                ORDER BY m.mastered_at DESC
+                LIMIT 16
+                """,
+                (user_id,),
+            ).fetchall()
+            recent_mastered = [
+                {
+                    "translit": str(r["translit"]),
+                    "target_script": str(r["target_script"]),
+                    "english": str(r["english"]),
+                    "mastered_at": str(r["mastered_at"]),
+                }
+                for r in recent_rows
+            ]
+
+            return {
+                "summary": {
+                    "words_learned": mastered,
+                    "words_seen": seen,
+                    "messages_sent": messages_sent,
+                    "days_active": days_active,
+                    "total_exposures": total_events,
+                    "total_clicks": total_clicks,
+                    "clean_read_rate_pct": clean_rate,
+                    "active_ru_messages": active_ru_msgs,
+                    "active_ru_rate_pct": round((active_ru_msgs / messages_sent) * 100.0, 1) if messages_sent else None,
+                },
+                "daily": daily_series,
+                "by_persona": by_persona,
+                "mastered_by_band": mastered_by_band,
+                "hardest_words": hardest_words,
+                "recent_mastered": recent_mastered,
             }
 
     def reset_progress(self, user_id: str = "default") -> None:

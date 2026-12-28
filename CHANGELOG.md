@@ -2,6 +2,12 @@
 
 All notable changes to Pingling are documented in this file. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.11.0] - 2026-12-28
+
+### Added
+- **Learning Stats dashboard (`/stats`, `GET /api/stats`):** Dedicated SQLite-backed learning analytics page keeping `/logs` strictly technical. Shows `Words learned`, `Clean read rate`, `Active Russian` (outgoing messages containing Cyrillic or unambiguous Russian transliteration), daily exposure/message SVG chart, exposure by persona, mastered counts per CEFR band (no current-sublevel denominator, preserving surprise level-ups), hardest/most-clicked words, and recently mastered words.
+- **Navigation links:** Added **Full stats ↗** inside the **Profile → Journey** card and cross-links between `/stats` and `/logs`.
+
 ## [0.10.0] - 2026-12-28
 
 ### Added

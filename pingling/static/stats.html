@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learning Stats · Pingling</title>
+  <link rel="icon" type="image/x-icon" href="/static/favicons/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/favicons/favicon-32x32.png" />
+  <style>
+    :root {
+      --bg: #111b21;
+      --panel: #202c33;
+      --hover: #2a3942;
+      --border: #2f3b43;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --green: #00a884;
+      --blue: #53bdeb;
+      --warn: #f5b942;
+      --danger: #ef6f6c;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    }
+    html[data-theme="light"] {
+      --bg: #f0f2f5;
+      --panel: #ffffff;
+      --hover: #f5f6f6;
+      --border: #d9dee2;
+      --text: #111b21;
+      --muted: #667781;
+      --green: #00a884;
+      --blue: #0284c7;
+      --warn: #b45309;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 20px 48px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .title-group img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+    h1 { font-size: 20px; margin: 0; font-weight: 600; }
+    .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--hover); }
+    .btn-primary { background: var(--green); border-color: var(--green); color: #0b141a; }
+    .btn-primary:hover { filter: brightness(1.06); }
+    select {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 650;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-val.good { color: var(--green); }
+    .kpi-val.blue { color: var(--blue); }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 820px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .grid-2 .card { margin-bottom: 0; }
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text);
+    }
+    .card-title span { font-size: 11.5px; font-weight: 400; color: var(--muted); }
+    .chart-box { width: 100%; height: 180px; }
+    .persona-list { display: flex; flex-direction: column; gap: 10px; }
+    .p-row { display: flex; flex-direction: column; gap: 4px; }
+    .p-head { display: flex; justify-content: space-between; font-size: 12.5px; }
+    .p-head strong { display: inline-flex; align-items: center; gap: 7px; }
+    .p-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .bar-bg {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--green); }
+    .band-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .band-cell {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .band-cell .b-name { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .band-cell .b-val { font-size: 19px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr:last-child td { border-bottom: none; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .chip span { color: var(--muted); margin-left: 4px; }
+    .empty { color: var(--muted); font-size: 13px; padding: 14px 0; text-align: center; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title-group">
+        <img src="/static/avatars/pingling_bot.jpg" alt="Pingling" />
+        <div>
+          <h1>Learning Stats</h1>
+          <div class="subtitle">Emergent Russian progress &middot; current-sublevel distance stays hidden for surprise level-ups</div>
+        </div>
+      </div>
+      <div class="actions">
+        <select id="range-select" aria-label="Time window">
+          <option value="14" selected>Last 14 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="60">Last 60 days</option>
+        </select>
+        <button id="btn-theme" class="btn" type="button" title="Toggle theme">◐</button>
+        <a class="btn" href="/logs">System logs</a>
+        <a class="btn btn-primary" href="/">Back to Pingling</a>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="Learning KPIs">
+      <div class="kpi">
+        <div class="kpi-label">Words learned</div>
+        <div id="kpi-learned" class="kpi-val good">0</div>
+        <div id="kpi-seen" class="kpi-sub">0 words seen</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Clean read rate</div>
+        <div id="kpi-clean" class="kpi-val">&mdash;</div>
+        <div id="kpi-exp" class="kpi-sub">0 finalized exposures</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Active Russian</div>
+        <div id="kpi-active-ru" class="kpi-val blue">&mdash;</div>
+        <div id="kpi-active-sub" class="kpi-sub">0 messages with Russian</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Messages sent</div>
+        <div id="kpi-msgs" class="kpi-val">0</div>
+        <div id="kpi-days" class="kpi-sub">0 days active</div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2 class="card-title">Daily activity <span>Russian word exposures (teal) &amp; your messages (blue)</span></h2>
+        <div id="daily-chart" class="chart-box"></div>
+      </section>
+      <section class="card">
+        <h2 class="card-title">Exposure by persona <span>words encountered</span></h2>
+        <div id="persona-list" class="persona-list"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2 class="card-title">Words mastered by CEFR band <span>counts only</span></h2>
+      <div id="band-row" class="band-row"></div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2 class="card-title">Words you click most <span>still learning</span></h2>
+        <div id="hard-wrap"></div>
+      </section>
+      <section class="card">
+        <h2 class="card-title">Recently mastered <span>last 16</span></h2>
+        <div id="recent-wrap" class="chips"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const savedTheme = localStorage.getItem("pingling-theme") || "dark";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    document.getElementById("btn-theme").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", cur);
+      localStorage.setItem("pingling-theme", cur);
+    });
+
+    function esc(s) {
+      return String(s ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    function renderDailyChart(series) {
+      const box = document.getElementById("daily-chart");
+      if (!series || !series.length) {
+        box.innerHTML = `<div class="empty">No activity yet.</div>`;
+        return;
+      }
+      const w = Math.max(360, box.clientWidth || 600);
+      const h = 175;
+      const padB = 24;
+      const padT = 12;
+      const plotH = h - padB - padT;
+      const maxVal = Math.max(1, ...series.map((d) => Math.max(d.exposures, d.messages_sent)));
+      const slot = w / series.length;
+      const barW = Math.max(3, Math.min(16, slot * 0.36));
+
+      const bars = series.map((d, i) => {
+        const cx = i * slot + slot / 2;
+        const expH = (d.exposures / maxVal) * plotH;
+        const msgH = (d.messages_sent / maxVal) * plotH;
+        const lbl = d.date.slice(5);
+        const showLbl = series.length <= 16 || i % Math.ceil(series.length / 10) === 0 || i === series.length - 1;
+        return `
+          <g>
+            <title>${esc(d.date)} · exposures: ${d.exposures} · clicks: ${d.clicks} · your msgs: ${d.messages_sent} · active RU: ${d.active_ru_messages}</title>
+            <rect x="${(cx - barW - 1).toFixed(1)}" y="${(padT + plotH - expH).toFixed(1)}" width="${barW.toFixed(1)}" height="${expH.toFixed(1)}" rx="2" fill="var(--green)" opacity="0.9" />
+            <rect x="${(cx + 1).toFixed(1)}" y="${(padT + plotH - msgH).toFixed(1)}" width="${barW.toFixed(1)}" height="${msgH.toFixed(1)}" rx="2" fill="var(--blue)" opacity="0.82" />
+            ${showLbl ? `<text x="${cx.toFixed(1)}" y="${h - 6}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(lbl)}</text>` : ""}
+          </g>`;
+      }).join("");
+
+      box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="Daily activity chart">
+        <line x1="0" y1="${padT + plotH}" x2="${w}" y2="${padT + plotH}" stroke="var(--border)" stroke-width="1" />
+        ${bars}
+      </svg>`;
+    }
+
+    async function loadStats() {
+      const days = document.getElementById("range-select").value;
+      const res = await fetch(`/api/stats?days=${encodeURIComponent(days)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const s = data.summary;
+
+      document.getElementById("kpi-learned").textContent = s.words_learned;
+      document.getElementById("kpi-seen").textContent = `${s.words_seen} words seen`;
+      document.getElementById("kpi-clean").textContent = s.clean_read_rate_pct !== null ? `${s.clean_read_rate_pct}%` : "—";
+      document.getElementById("kpi-exp").textContent = `${s.total_exposures} exposures · ${s.total_clicks} clicks`;
+      document.getElementById("kpi-active-ru").textContent = s.active_ru_rate_pct !== null ? `${s.active_ru_rate_pct}%` : "—";
+      document.getElementById("kpi-active-sub").textContent = `${s.active_ru_messages} messages with Russian`;
+      document.getElementById("kpi-msgs").textContent = s.messages_sent;
+      document.getElementById("kpi-days").textContent = `${s.days_active} days active`;
+
+      renderDailyChart(data.daily);
+
+      const pList = document.getElementById("persona-list");
+      const maxExp = Math.max(1, ...(data.by_persona || []).map((p) => p.exposures));
+      pList.innerHTML = (data.by_persona || []).map((p) => {
+        const pct = Math.round((p.exposures / maxExp) * 100);
+        return `
+          <div class="p-row">
+            <div class="p-head">
+              <strong><i class="p-dot" style="background:${esc(p.avatar_color)}"></i>${esc(p.name)}</strong>
+              <span class="subtitle">${p.exposures} words &middot; ${p.user_messages} sent</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${esc(p.avatar_color)}"></div></div>
+          </div>`;
+      }).join("");
+
+      document.getElementById("band-row").innerHTML = (data.mastered_by_band || []).map((b) => `
+        <div class="band-cell">
+          <div class="b-name">${esc(b.band)}</div>
+          <div class="b-val">${b.count}</div>
+        </div>`).join("");
+
+      const hardWrap = document.getElementById("hard-wrap");
+      const hard = data.hardest_words || [];
+      if (!hard.length) {
+        hardWrap.innerHTML = `<div class="empty">No struggling words yet.</div>`;
+      } else {
+        hardWrap.innerHTML = `<table>
+          <thead><tr><th>Word</th><th>Meaning</th><th>Clicks</th><th>W=10</th></tr></thead>
+          <tbody>${hard.map((w) => `
+            <tr>
+              <td><strong>${esc(w.translit)}</strong> <span class="subtitle">${esc(w.target_script)}</span></td>
+              <td>${esc(w.english)}</td>
+              <td class="mono">${w.clicks}/${w.exposures}</td>
+              <td class="mono">${w.score_pct}%</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>`;
+      }
+
+      const recentWrap = document.getElementById("recent-wrap");
+      const recent = data.recent_mastered || [];
+      if (!recent.length) {
+        recentWrap.innerHTML = `<div class="empty" style="width:100%">Keep chatting—mastered words show up here.</div>`;
+      } else {
+        recentWrap.innerHTML = recent.map((w) =>
+          `<span class="chip"><strong>${esc(w.translit)}</strong><span>${esc(w.english)}</span></span>`
+        ).join("");
+      }
+    }
+
+    document.getElementById("range-select").addEventListener("change", loadStats);
+    loadStats();
+  </script>
+</body>
+</html>

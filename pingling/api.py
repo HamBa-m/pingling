@@ -52,6 +52,15 @@ def create_app(
     def logs_page() -> FileResponse:
         return FileResponse(STATIC_DIR / "logs.html")
 
+    @app.get("/stats")
+    def stats_page() -> FileResponse:
+        return FileResponse(STATIC_DIR / "stats.html")
+
+    @app.get("/api/stats")
+    def learning_stats(days: int = Query(default=14, ge=7, le=90)) -> dict[str, Any]:
+        eng: PinglingEngine = app.state.engine
+        return eng.db.get_learning_stats(user_id=eng.user_id, days=days)
+
     @app.get("/api/logs/summary")
     def logs_summary() -> dict[str, Any]:
         return summarize_logs()

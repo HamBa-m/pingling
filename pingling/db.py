@@ -121,10 +121,23 @@ CREATE TABLE IF NOT EXISTS persona_memory (
     updated_at        TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS reply_jobs (
+    job_id            TEXT PRIMARY KEY,
+    persona_id        TEXT NOT NULL REFERENCES personas(persona_id),
+    status            TEXT NOT NULL DEFAULT 'pending',
+    read_at           TEXT NOT NULL,
+    typing_at         TEXT NOT NULL,
+    reply_at          TEXT NOT NULL,
+    error             TEXT,
+    created_at        TEXT NOT NULL,
+    updated_at        TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_items_level ON items(level_id);
 CREATE INDEX IF NOT EXISTS idx_messages_persona_time ON messages(persona_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_memory_persona ON persona_memory(persona_id, updated_at);
 CREATE INDEX IF NOT EXISTS idx_events_user_item ON item_events(user_id, item_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_reply_jobs_due ON reply_jobs(status, reply_at);
 """
 
 
@@ -146,6 +159,8 @@ class PinglingDB:
                 conn.execute("ALTER TABLE messages ADD COLUMN clicked_items TEXT NOT NULL DEFAULT '[]'")
             if "events_finalized" not in cols:
                 conn.execute("ALTER TABLE messages ADD COLUMN events_finalized INTEGER NOT NULL DEFAULT 0")
+            if "read_at" not in cols:
+                conn.execute("ALTER TABLE messages ADD COLUMN read_at TEXT")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.db_path), timeout=15.0)
@@ -410,11 +425,11 @@ class PinglingDB:
                 """
                 SELECT message_id, persona_id, sender, text, tokens_json,
                        injected_items, clicked_items, events_finalized,
-                       is_proactive, is_read, media_ref, created_at
+                       is_proactive, is_read, read_at, media_ref, created_at
                 FROM (
                     SELECT rowid AS _rid, message_id, persona_id, sender, text, tokens_json,
                            injected_items, clicked_items, events_finalized,
-                           is_proactive, is_read, media_ref, created_at
+                           is_proactive, is_read, read_at, media_ref, created_at
                     FROM messages
                     WHERE persona_id = ?
                     ORDER BY created_at DESC, _rid DESC
@@ -738,8 +753,104 @@ class PinglingDB:
                 "recent_mastered": recent_mastered,
             }
 
+    def enqueue_reply_job(
+        self,
+        persona_id: str,
+        read_at: str,
+        typing_at: str,
+        reply_at: str,
+    ) -> dict[str, Any]:
+        """Insert a pending reply job or coalesce into an existing pending job for this persona."""
+        now = _utc_now_iso()
+        with self.transaction() as conn:
+            existing = conn.execute(
+                "SELECT * FROM reply_jobs WHERE persona_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 1",
+                (persona_id,),
+            ).fetchone()
+            if existing is not None:
+                job_id = str(existing["job_id"])
+                conn.execute(
+                    """
+                    UPDATE reply_jobs SET updated_at = ? WHERE job_id = ?
+                    """,
+                    (now, job_id),
+                )
+                return dict(existing)
+            job_id = uuid.uuid4().hex
+            conn.execute(
+                """
+                INSERT INTO reply_jobs (job_id, persona_id, status, read_at, typing_at, reply_at, created_at, updated_at)
+                VALUES (?, ?, 'pending', ?, ?, ?, ?, ?)
+                """,
+                (job_id, persona_id, read_at, typing_at, reply_at, now, now),
+            )
+            return {
+                "job_id": job_id,
+                "persona_id": persona_id,
+                "status": "pending",
+                "read_at": read_at,
+                "typing_at": typing_at,
+                "reply_at": reply_at,
+            }
+
+    def get_active_reply_jobs(self) -> dict[str, dict[str, Any]]:
+        with self.transaction() as conn:
+            rows = conn.execute(
+                "SELECT * FROM reply_jobs WHERE status IN ('pending', 'running') ORDER BY created_at DESC"
+            ).fetchall()
+            out: dict[str, dict[str, Any]] = {}
+            for r in rows:
+                pid = str(r["persona_id"])
+                if pid not in out:
+                    out[pid] = dict(r)
+            return out
+
+    def mark_user_messages_read_before(self, persona_id: str, cutoff_iso: str) -> None:
+        with self.transaction() as conn:
+            conn.execute(
+                """
+                UPDATE messages SET read_at = ?
+                WHERE persona_id = ? AND sender = 'user' AND read_at IS NULL AND created_at <= ?
+                """,
+                (cutoff_iso, persona_id, cutoff_iso),
+            )
+
+    def claim_due_reply_job(self, now_iso: str) -> dict[str, Any] | None:
+        with self.transaction() as conn:
+            row = conn.execute(
+                """
+                SELECT * FROM reply_jobs
+                WHERE status = 'pending' AND reply_at <= ?
+                ORDER BY reply_at ASC
+                LIMIT 1
+                """,
+                (now_iso,),
+            ).fetchone()
+            if row is None:
+                return None
+            conn.execute(
+                "UPDATE reply_jobs SET status = 'running', updated_at = ? WHERE job_id = ?",
+                (now_iso, row["job_id"]),
+            )
+            return dict(row)
+
+    def finish_reply_job(self, job_id: str, status: str = "done", error: str | None = None) -> None:
+        with self.transaction() as conn:
+            conn.execute(
+                "UPDATE reply_jobs SET status = ?, error = ?, updated_at = ? WHERE job_id = ?",
+                (status, error, _utc_now_iso(), job_id),
+            )
+
+    def cancel_persona_jobs(self, persona_id: str | None = None) -> None:
+        with self.transaction() as conn:
+            if persona_id:
+                conn.execute("DELETE FROM reply_jobs WHERE persona_id = ?", (persona_id,))
+            else:
+                conn.execute("DELETE FROM reply_jobs")
+
     def reset_progress(self, user_id: str = "default") -> None:
         with self.transaction() as conn:
+            conn.execute("DELETE FROM reply_jobs")
             conn.execute("DELETE FROM messages")
             conn.execute("DELETE FROM persona_memory")
             conn.execute("DELETE FROM item_events WHERE user_id = ?", (user_id,))

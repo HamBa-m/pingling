@@ -13,6 +13,7 @@ class AppSettings(BaseModel):
     llm_temperature: float = Field(default=0.7, ge=0.0, le=1.5)
     llm_timeout_sec: float = Field(default=60.0, ge=2.0, le=300.0)
     proactive_enabled: bool = True
+    realistic_pace: bool = True
     muted_personas: list[str] = Field(default_factory=list)
 
 
@@ -23,6 +24,7 @@ class SettingsUpdateRequest(BaseModel):
     llm_temperature: float | None = Field(default=None, ge=0.0, le=1.5)
     llm_timeout_sec: float | None = Field(default=None, ge=2.0, le=300.0)
     proactive_enabled: bool | None = None
+    realistic_pace: bool | None = None
     muted_personas: list[str] | None = None
 
 

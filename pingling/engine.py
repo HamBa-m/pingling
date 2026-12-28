@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import random
+import threading
 import time
 import uuid
 from datetime import datetime, timezone
@@ -20,6 +21,7 @@ from pingling.db import PinglingDB
 from pingling.llm import LLMUnavailableError, LocalLLMClient, probe_endpoint
 from pingling.logging_utils import log_event
 from pingling.models import AppSettings, LLMProbeResult
+from pingling.pace import compute_reply_schedule
 from pingling.personas_variant import resolve_persona_for_user
 from pingling.proactive import SILENCE_THRESHOLD_HOURS, is_silence_checkin_due, should_persona_initiate
 from pingling.weaver import cyrillic_probability_for_level, extract_english_aliases, weave_russian_tokens
@@ -137,6 +139,7 @@ class PinglingEngine:
         self._injected_llm = llm_client
         self.mastery_window = mastery_window
         self.mastery_threshold = mastery_threshold
+        self._llm_lock = threading.Lock()
 
     def _get_llm(self) -> LocalLLMClient:
         if self._injected_llm is not None:
@@ -435,6 +438,7 @@ class PinglingEngine:
             "events_finalized": events_finalized,
             "is_proactive": is_proactive,
             "is_read": is_read,
+            "read_at": None,
             "created_at": ts,
         }
 
@@ -473,6 +477,13 @@ class PinglingEngine:
         profile = self.db.get_user_profile(self.user_id)
         sublevel = self.db.get_sublevel(int(profile["current_level_id"]))
         personas = self.db.list_personas()
+        active_jobs = self.db.get_active_reply_jobs()
+        now_iso = _utc_now().isoformat()
+
+        # Advance read_at ticks for any persona whose scheduled read_at has passed
+        for pid, job in active_jobs.items():
+            if job.get("read_at") and str(job["read_at"]) <= now_iso:
+                self.db.mark_user_messages_read_before(pid, now_iso)
 
         chats: list[dict[str, Any]] = []
         with self.db.transaction() as conn:
@@ -497,6 +508,13 @@ class PinglingEngine:
                 if last_row:
                     toks = json.loads(last_row["tokens_json"] or "[]")
                     preview = self._render_preview(str(last_row["text"]), toks)
+                job = active_jobs.get(pid)
+                job_state = None
+                if job is not None:
+                    if job.get("status") == "running" or (job.get("typing_at") and str(job["typing_at"]) <= now_iso):
+                        job_state = "typing"
+                    else:
+                        job_state = "queued"
                 chats.append(
                     {
                         "persona_id": pid,
@@ -514,6 +532,7 @@ class PinglingEngine:
                         "last_sender": last_row["sender"] if last_row else None,
                         "last_time": last_row["created_at"] if last_row else None,
                         "unread_count": unread_count,
+                        "job_state": job_state,
                     }
                 )
 
@@ -536,6 +555,17 @@ class PinglingEngine:
         profile = self.db.get_user_profile(self.user_id)
         persona = resolve_persona_for_user(self.db.get_persona(persona_id), profile["bio"], DEFAULT_AVATARS_DIR)
         self.db.mark_persona_read(persona_id)
+        now_iso = _utc_now().isoformat()
+        active_jobs = self.db.get_active_reply_jobs()
+        job = active_jobs.get(persona_id)
+        job_state = None
+        if job is not None:
+            if job.get("read_at") and str(job["read_at"]) <= now_iso:
+                self.db.mark_user_messages_read_before(persona_id, now_iso)
+            if job.get("status") == "running" or (job.get("typing_at") and str(job["typing_at"]) <= now_iso):
+                job_state = "typing"
+            else:
+                job_state = "queued"
         messages = self.db.get_messages(persona_id, limit=80)
         return {
             "persona": {
@@ -551,6 +581,7 @@ class PinglingEngine:
                 "avatar_initials": persona["avatar_initials"],
                 "avatar_url": persona.get("avatar_url"),
             },
+            "job_state": job_state,
             "messages": messages,
         }
 
@@ -561,52 +592,25 @@ class PinglingEngine:
         self._recompute_item_mastery([item_id], _utc_now().isoformat())
         return res
 
-    def send_message(self, persona_id: str, user_text: str) -> dict[str, Any]:
-        now_iso = _utc_now().isoformat()
+    def _generate_persona_reply(self, persona_id: str, now_iso: str, now_local: datetime) -> tuple[dict[str, Any], dict[str, Any] | None]:
+        """Generate, weave, persist, and log a persona reply (expects caller to hold _llm_lock)."""
         profile = self.db.get_user_profile(self.user_id)
         persona = resolve_persona_for_user(self.db.get_persona(persona_id), profile["bio"], DEFAULT_AVATARS_DIR)
-
-        # Deterministic official Pingling bot: instant reply, zero LLM latency
-        if persona_id == BOT_PERSONA_ID:
-            user_msg = self._save_message(
-                persona_id, "user", user_text.strip(),
-                events_finalized=True, created_at=now_iso,
-            )
-            bot_text = handle_bot_command(self.db, self.user_id, user_text, pack_dir=self.pack_dir)
-            reply_msg = self._save_message(
-                persona_id=persona_id,
-                sender="persona",
-                text=bot_text,
-                events_finalized=True,
-                is_proactive=False,
-                is_read=True,
-            )
-            return {
-                "user_message": user_msg,
-                "reply": reply_msg,
-                "level_up": None,
-                "state": self.get_app_state(),
-            }
-
-        now_local = datetime.now().astimezone()
         prev_history = self.db.get_messages(persona_id, limit=16)
         last_prev = next((m for m in reversed(prev_history) if m["sender"] in ("persona", "user")), None)
         last_dt = _parse_iso(last_prev["created_at"]) if last_prev else None
         last_user_prev = next((m for m in reversed(prev_history) if m["sender"] == "user"), None)
         last_user_dt = _parse_iso(last_user_prev["created_at"]) if last_user_prev else None
-        silence_note = _format_silence_note(last_user_dt, now_local, is_proactive=False)
+        # For silence check, ignore the message just sent if another older user msg exists
+        user_msgs = [m for m in prev_history if m["sender"] == "user"]
+        prior_user_dt = _parse_iso(user_msgs[-2]["created_at"]) if len(user_msgs) >= 2 else None
+        silence_note = _format_silence_note(prior_user_dt if prior_user_dt else last_user_dt, now_local, is_proactive=False)
         ongoing_thread = bool(
             last_dt and (now_local.astimezone(timezone.utc) - last_dt).total_seconds() < 1800
             and any(m["sender"] == "persona" for m in prev_history)
         )
 
-        # Save user message
-        user_msg = self._save_message(
-            persona_id, "user", user_text.strip(),
-            events_finalized=True, created_at=now_iso,
-        )
-
-        # Finalize reading events for earlier persona messages ONLY now that Hambam replied!
+        # Finalize reading events for earlier persona messages now that Hambam replied
         self._finalize_pending_events(persona_id, now_iso)
 
         # Check surprise sublevel advancement (100% of sublevel words mastered via W=10 > 0.80)
@@ -626,7 +630,6 @@ class PinglingEngine:
         history_now = self.db.get_messages(persona_id, limit=16)
         require_one = self._consecutive_empty_persona_replies(persona_id) >= MAX_PURE_ENGLISH_STREAK
 
-        # Single fluent ENGLISH call to local LLM with lean clock + gap + 2-step CoT prompt
         llm = self._get_llm()
         english_reply = llm.persona_reply_english(
             persona=persona,
@@ -642,7 +645,6 @@ class PinglingEngine:
         )
         llm_meta = dict(getattr(llm, "last_call_meta", {}) or {})
 
-        # Deterministic Diglot-Weave injection + B1->B2 Cyrillic ramp
         cyr_prob = cyrillic_probability_for_level(
             sublevel["cefr_band"], active_level_id, self._first_b1, self._last_b2
         )
@@ -654,7 +656,6 @@ class PinglingEngine:
             rng=self._rng,
         )
         used_band_fallback = False
-        # Same-CEFR-band passive fallback if active sublevel yielded 0 natural matches
         if not injected_ids:
             band_items = self._same_band_fallback_items(active_level_id, sublevel["cefr_band"])
             if band_items:
@@ -691,21 +692,134 @@ class PinglingEngine:
             tokens=tokens,
             injected_items=injected_ids,
             is_proactive=False,
-            is_read=True,
+            is_read=False,
             events_finalized=(len(injected_ids) == 0),
         )
         self._record_exposures(injected_ids, reply_msg["created_at"])
         self._maybe_extract_memory(persona, self.db.get_messages(persona_id, limit=16))
+        return reply_msg, level_up_event
 
+    def enqueue_or_send_message(
+        self,
+        persona_id: str,
+        user_text: str,
+        now_local: datetime | None = None,
+    ) -> dict[str, Any]:
+        """Queue a realistic paced reply when realistic_pace=True, else reply synchronously."""
+        profile = self.db.get_user_profile(self.user_id)
+        settings: AppSettings = profile["settings"]
+        if persona_id == BOT_PERSONA_ID or not settings.realistic_pace:
+            return self.send_message(persona_id, user_text)
+
+        now = now_local or datetime.now().astimezone()
+        now_iso = now.astimezone(timezone.utc).isoformat()
+        persona = resolve_persona_for_user(self.db.get_persona(persona_id), profile["bio"], DEFAULT_AVATARS_DIR)
+        user_msg = self._save_message(
+            persona_id, "user", user_text.strip(),
+            events_finalized=True, created_at=now_iso,
+        )
+        sched = compute_reply_schedule(persona, user_text, now)
+        job = self.db.enqueue_reply_job(
+            persona_id=persona_id,
+            read_at=sched["read_at"],
+            typing_at=sched["typing_at"],
+            reply_at=sched["reply_at"],
+        )
+        log_event(
+            "reply_queued",
+            persona_id=persona_id,
+            in_window=sched["in_window"],
+            reply_at=sched["reply_at"],
+        )
+        return {
+            "user_message": user_msg,
+            "reply": None,
+            "queued": True,
+            "job": job,
+            "level_up": None,
+            "state": self.get_app_state(),
+        }
+
+    def process_due_reply_jobs(self, now_utc: datetime | None = None) -> dict[str, Any] | None:
+        """Process at most one due reply job using the single serialized LLM lock."""
+        now = now_utc or _utc_now()
+        now_iso = now.isoformat()
+        if not self._llm_lock.acquire(blocking=False):
+            return None
+        job = None
+        try:
+            job = self.db.claim_due_reply_job(now_iso)
+            if job is None:
+                return None
+            pid = str(job["persona_id"])
+            self.db.mark_user_messages_read_before(pid, now_iso)
+            reply_msg, level_up_event = self._generate_persona_reply(pid, now_iso, now.astimezone())
+            self.db.finish_reply_job(str(job["job_id"]), status="done")
+            return {"job_id": job["job_id"], "persona_id": pid, "reply": reply_msg, "level_up": level_up_event}
+        except Exception as exc:
+            if job is not None:
+                self.db.finish_reply_job(str(job["job_id"]), status="failed", error=type(exc).__name__)
+                log_event(
+                    "reply_job_error",
+                    level="ERROR",
+                    persona_id=str(job["persona_id"]),
+                    error=type(exc).__name__,
+                    detail=str(exc)[:240],
+                )
+            return None
+        finally:
+            self._llm_lock.release()
+
+    def send_message(self, persona_id: str, user_text: str) -> dict[str, Any]:
+        now_iso = _utc_now().isoformat()
+        profile = self.db.get_user_profile(self.user_id)
+        persona = resolve_persona_for_user(self.db.get_persona(persona_id), profile["bio"], DEFAULT_AVATARS_DIR)
+
+        # Deterministic official Pingling bot: instant reply, zero LLM latency
+        if persona_id == BOT_PERSONA_ID:
+            user_msg = self._save_message(
+                persona_id, "user", user_text.strip(),
+                events_finalized=True, created_at=now_iso,
+            )
+            bot_text = handle_bot_command(self.db, self.user_id, user_text, pack_dir=self.pack_dir)
+            reply_msg = self._save_message(
+                persona_id=persona_id,
+                sender="persona",
+                text=bot_text,
+                events_finalized=True,
+                is_proactive=False,
+                is_read=True,
+            )
+            return {
+                "user_message": user_msg,
+                "reply": reply_msg,
+                "queued": False,
+                "level_up": None,
+                "state": self.get_app_state(),
+            }
+
+        now_local = datetime.now().astimezone()
+        user_msg = self._save_message(
+            persona_id, "user", user_text.strip(),
+            events_finalized=True, created_at=now_iso,
+        )
+        self.db.mark_user_messages_read_before(persona_id, now_iso)
+        with self._llm_lock:
+            reply_msg, level_up_event = self._generate_persona_reply(persona_id, now_iso, now_local)
+        self.db.mark_persona_read(persona_id)
+        user_msg["read_at"] = now_iso
+        reply_msg["is_read"] = True
         return {
             "user_message": user_msg,
             "reply": reply_msg,
+            "queued": False,
             "level_up": level_up_event,
             "state": self.get_app_state(),
         }
 
     def clear_chat(self, persona_id: str) -> None:
         self.db.get_persona(persona_id)
+        self.db.cancel_persona_jobs(persona_id)
         with self.db.transaction() as conn:
             conn.execute("DELETE FROM messages WHERE persona_id = ?", (persona_id,))
 
@@ -853,6 +967,8 @@ class PinglingEngine:
             history = self.db.get_messages(pid, limit=10)
             pro_silence_note = _format_silence_note(last_user_dt, now, is_proactive=True)
 
+            if not self._llm_lock.acquire(blocking=False):
+                continue
             try:
                 english_text = self._get_llm().persona_reply_english(
                     persona=persona,
@@ -874,6 +990,8 @@ class PinglingEngine:
                     detail=str(exc)[:240],
                 )
                 continue
+            finally:
+                self._llm_lock.release()
 
             tokens, injected_ids = weave_russian_tokens(
                 english_text=english_text,

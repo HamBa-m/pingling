@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import base64
+import threading
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -31,8 +33,29 @@ def create_app(
     pack_dir: Path = DEFAULT_PACK_DIR,
     engine: PinglingEngine | None = None,
 ) -> FastAPI:
-    app = FastAPI(title="Pingling", version=__version__)
-    app.state.engine = engine or PinglingEngine(db_path=db_path, pack_dir=pack_dir)
+    eng_instance = engine or PinglingEngine(db_path=db_path, pack_dir=pack_dir)
+    stop_event = threading.Event()
+
+    def _reply_worker() -> None:
+        while not stop_event.is_set():
+            try:
+                eng_instance.process_due_reply_jobs()
+            except Exception:
+                pass
+            stop_event.wait(1.5)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        t = threading.Thread(target=_reply_worker, name="pingling-reply-worker", daemon=True)
+        t.start()
+        try:
+            yield
+        finally:
+            stop_event.set()
+            t.join(timeout=2.0)
+
+    app = FastAPI(title="Pingling", version=__version__, lifespan=lifespan)
+    app.state.engine = eng_instance
 
     @app.middleware("http")
     async def no_cache_static(request, call_next):
@@ -172,7 +195,7 @@ def create_app(
     def post_message(persona_id: str, payload: SendMessageRequest) -> dict[str, Any]:
         eng: PinglingEngine = app.state.engine
         try:
-            return eng.send_message(persona_id, payload.text)
+            return eng.enqueue_or_send_message(persona_id, payload.text)
         except AssertionError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except LLMUnavailableError as exc:
@@ -214,6 +237,12 @@ def create_app(
             return eng.record_word_click(message_id, payload.item_id)
         except AssertionError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/api/jobs/flush")
+    def flush_jobs() -> dict[str, Any]:
+        eng: PinglingEngine = app.state.engine
+        processed = eng.process_due_reply_jobs()
+        return {"processed": processed, "state": eng.get_app_state()}
 
     @app.post("/api/proactive/tick")
     def proactive_tick(force_persona_id: str | None = None) -> dict[str, Any]:

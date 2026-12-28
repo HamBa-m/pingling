@@ -71,6 +71,7 @@ def test_logs_endpoints_and_no_raw_chat_leak(tmp_path: Path) -> None:
             pack_dir=DEFAULT_PACK_DIR,
             llm_client=_MetaMockLLM(),
         )
+        eng.update_settings(AppSettings(llm_base_url="http://127.0.0.1:19999", realistic_pace=False))
         client = TestClient(create_app(engine=eng))
 
         secret_phrase = "SUPER_SECRET_PRIVATE_CHAT_TEXT_98765"

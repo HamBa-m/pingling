@@ -28,6 +28,7 @@ def test_learning_stats_endpoint_and_active_russian(tmp_path: Path) -> None:
         pack_dir=DEFAULT_PACK_DIR,
         llm_client=_StatsMockLLM(),
     )
+    eng.update_settings(AppSettings(llm_base_url="http://127.0.0.1:19999", realistic_pace=False))
     client = TestClient(create_app(engine=eng))
 
     # 1. Pure English + an unexposed Russian loanword/translit should NOT count

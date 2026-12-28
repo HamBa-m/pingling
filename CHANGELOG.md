@@ -2,6 +2,13 @@
 
 All notable changes to Pingling are documented in this file. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.16.0] - 2026-12-28
+
+### Added
+- **Realistic reply pace & serialized LLM queue (`pingling/pace.py`, `reply_jobs` table):** When enabled (default ON, toggleable in **Settings → Chats → Realistic reply pace**), replies are scheduled stochastically per persona (`read_at` → `typing_at` → `reply_at`). Contacts outside their active windows wait until their next window opens (e.g., Monday 10:00 for Елена Сергеевна / Сергей Петрович).
+- **1-tick → 2-tick read receipts:** Outgoing messages stay single-tick (`✓`) until `read_at` passes, then flip to blue double-tick (`✓✓`) before `typing…` and the reply arrive.
+- **Single-slot LLM serialization:** Background reply worker and `proactive/tick` share one non-blocking `_llm_lock`, preventing concurrent LM Studio `503` collisions.
+
 ## [0.15.0] - 2026-12-28
 
 ### Added

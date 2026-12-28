@@ -33,6 +33,7 @@
   let lastRenderedDateKey = null;
   let openPopover = null;
   let perfTimer = null;
+  let jobPollTimer = null;
   const typingPersonas = new Set();
   const pendingOutgoing = new Map(); // personaId -> { text, created_at }
 
@@ -180,7 +181,7 @@
     list.innerHTML = sorted
       .map((c) => {
         const active = c.persona_id === activePersonaId ? "active" : "";
-        const isTyping = typingPersonas.has(c.persona_id);
+        const isTyping = typingPersonas.has(c.persona_id) || c.job_state === "typing";
         const isEmpty = !c.last_message;
         const tickPrefix = !isEmpty && c.last_sender === "user" ? `<span class="ticks preview-ticks">✓✓</span> ` : "";
         const previewHtml = isTyping
@@ -285,9 +286,10 @@
       meta.className = "bubble-meta";
       meta.appendChild(document.createTextNode(formatTime(msg.created_at)));
       if (isOut) {
+        const isUnseen = pending || msg.read_at === null;
         const ticks = document.createElement("span");
-        ticks.className = pending ? "ticks pending" : "ticks";
-        ticks.textContent = pending ? " ✓" : " ✓✓";
+        ticks.className = isUnseen ? "ticks pending" : "ticks";
+        ticks.textContent = isUnseen ? " ✓" : " ✓✓";
         meta.appendChild(ticks);
       }
       bubble.appendChild(meta);
@@ -301,10 +303,58 @@
     return row;
   }
 
+  function syncJobPoller() {
+    const hasActiveJob = Boolean(
+      state && Array.isArray(state.chats) && state.chats.some((c) => c.job_state === "queued" || c.job_state === "typing")
+    );
+    if (hasActiveJob && !jobPollTimer) {
+      jobPollTimer = setInterval(async () => {
+        try {
+          const prevChat = state && activePersonaId
+            ? state.chats.find((c) => c.persona_id === activePersonaId)
+            : null;
+          const prevLast = prevChat ? prevChat.last_time : null;
+          const prevJob = prevChat ? prevChat.job_state : null;
+          await refreshState();
+          const curChat = state && activePersonaId
+            ? state.chats.find((c) => c.persona_id === activePersonaId)
+            : null;
+          if (activePersonaId && curChat && (curChat.last_time !== prevLast || curChat.job_state !== prevJob)) {
+            await reloadActiveChatMessages();
+          }
+          syncComposerTypingUI();
+          syncJobPoller();
+        } catch {
+          // Non-fatal poll hiccup
+        }
+      }, 2000);
+    } else if (!hasActiveJob && jobPollTimer) {
+      clearInterval(jobPollTimer);
+      jobPollTimer = null;
+    }
+  }
+
+  async function reloadActiveChatMessages() {
+    if (!activePersonaId) return;
+    const data = await api(`/api/chats/${activePersonaId}/messages`);
+    const list = $("message-list");
+    const wasNearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 140;
+    list.innerHTML = "";
+    lastRenderedSender = null;
+    lastRenderedDateKey = null;
+    data.messages.forEach((m) => appendMessage(m));
+    if (data.job_state === "typing" || typingPersonas.has(activePersonaId)) {
+      appendTypingBubble();
+    }
+    if (wasNearBottom) scrollToBottom(false);
+    syncComposerTypingUI();
+  }
+
   async function refreshState() {
     state = await api("/api/state");
     renderHeader(state);
     renderChatList(state);
+    syncJobPoller();
   }
 
   async function refreshHealth() {
@@ -348,8 +398,12 @@
   }
 
   function syncComposerTypingUI() {
-    const isTyping = activePersonaId && typingPersonas.has(activePersonaId);
-    $("btn-send").disabled = Boolean(isTyping);
+    const curChat = state && activePersonaId
+      ? state.chats.find((c) => c.persona_id === activePersonaId)
+      : null;
+    const inFlightSync = Boolean(activePersonaId && typingPersonas.has(activePersonaId));
+    const isTyping = inFlightSync || Boolean(curChat && curChat.job_state === "typing");
+    $("btn-send").disabled = inFlightSync;
     $("peer-status").textContent = isTyping ? "typing…" : activePersonaRole;
     $("peer-status").className = isTyping ? "peer-status typing" : "peer-status";
   }
@@ -387,6 +441,8 @@
         }
       }
       appendTypingBubble();
+    } else if (data.job_state === "typing") {
+      appendTypingBubble();
     }
     syncComposerTypingUI();
     await refreshState();
@@ -414,10 +470,11 @@
     if (state) renderChatList(state);
 
     const optimisticRow = appendMessage(
-      { sender: "user", text, created_at: createdAt },
+      { sender: "user", text, created_at: createdAt, read_at: null },
       { pending: true }
     );
-    if (pid !== BOT_ID) appendTypingBubble();
+    const useFast = !(state && state.settings && state.settings.realistic_pace);
+    if (pid !== BOT_ID && useFast) appendTypingBubble();
 
     try {
       const res = await api(`/api/chats/${pid}/messages`, {
@@ -427,6 +484,18 @@
       typingPersonas.delete(pid);
       pendingOutgoing.delete(pid);
       state = res.state;
+
+      if (res.queued) {
+        // Realistic pace mode: message stays single-tick (✓) until read_at passes
+        if (activePersonaId === pid) {
+          removeTypingBubble();
+          syncComposerTypingUI();
+        }
+        renderHeader(state);
+        renderChatList(state);
+        syncJobPoller();
+        return;
+      }
 
       if (activePersonaId === pid) {
         removeTypingBubble();
@@ -443,6 +512,7 @@
       }
       renderHeader(state);
       renderChatList(state);
+      syncJobPoller();
     } catch (err) {
       typingPersonas.delete(pid);
       pendingOutgoing.delete(pid);
@@ -682,6 +752,7 @@
     $("set-model").value = s.llm_model;
     $("set-key").value = s.llm_api_key || "local";
     $("set-proactive").checked = Boolean(s.proactive_enabled);
+    $("set-realistic-pace").checked = s.realistic_pace !== false;
     $("probe-box").classList.add("hidden");
     syncPresetHighlight(s.llm_base_url);
     syncModelHighlight(s.llm_model);
@@ -725,6 +796,7 @@
         llm_model: $("set-model").value.trim(),
         llm_api_key: $("set-key").value.trim() || "local",
         proactive_enabled: $("set-proactive").checked,
+        realistic_pace: $("set-realistic-pace").checked,
       }),
     });
     stopPerfPolling();

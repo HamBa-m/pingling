@@ -24,10 +24,11 @@ class _MockEnglishLLM(LocalLLMClient):
 
 def test_api_diglot_weave_click_and_offline_503(tmp_path: Path) -> None:
     eng = PinglingEngine(db_path=tmp_path / "api.sqlite", pack_dir=DEFAULT_PACK_DIR, llm_client=_MockEnglishLLM())
+    eng.update_settings(AppSettings(llm_base_url="http://127.0.0.1:19999", realistic_pace=False))
     client = TestClient(create_app(engine=eng))
 
     assert client.get("/").status_code == 200
-    assert client.get("/api/health").json()["version"] == "0.15.0"
+    assert client.get("/api/health").json()["version"] == "0.16.0"
 
     perf = client.get("/api/system/perf")
     assert perf.status_code == 200
@@ -66,6 +67,6 @@ def test_api_diglot_weave_click_and_offline_503(tmp_path: Path) -> None:
     assert rst.json()["state"]["words_learned"] == 0
 
     eng_off = PinglingEngine(db_path=tmp_path / "off.sqlite", pack_dir=DEFAULT_PACK_DIR)
-    eng_off.update_settings(AppSettings(llm_base_url="http://127.0.0.1:19999", llm_timeout_sec=2.0))
+    eng_off.update_settings(AppSettings(llm_base_url="http://127.0.0.1:19999", llm_timeout_sec=2.0, realistic_pace=False))
     off_client = TestClient(create_app(engine=eng_off))
     assert off_client.post("/api/chats/artyom/messages", json={"text": "hi"}).status_code == 503

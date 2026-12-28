@@ -707,26 +707,34 @@ class PinglingDB:
                 for b in ("A0", "A1", "A2", "B1", "B2")
             ]
 
-            # Hardest words (most clicked / lowest rolling score)
+            # Hardest words (most clicked / lowest rolling score), computed accurately from item_events
             hard_rows = conn.execute(
                 """
                 SELECT i.translit, i.target_script, i.english,
-                       m.exposures, m.asked_meaning, m.score, m.mastered_at
+                       COALESCE(e.ev_total, m.exposures) AS exp_cnt,
+                       COALESCE(e.ev_clicks, m.asked_meaning) AS clk_cnt,
+                       m.score
                 FROM item_mastery m
                 JOIN items i ON i.item_id = m.item_id
+                LEFT JOIN (
+                    SELECT item_id, COUNT(*) AS ev_total, SUM(clicked) AS ev_clicks
+                    FROM item_events
+                    WHERE user_id = ?
+                    GROUP BY item_id
+                ) e ON e.item_id = m.item_id
                 WHERE m.user_id = ? AND m.exposures > 0 AND m.mastered_at IS NULL
-                ORDER BY m.asked_meaning DESC, m.score ASC, m.exposures DESC
+                ORDER BY clk_cnt DESC, m.score ASC, exp_cnt DESC
                 LIMIT 12
                 """,
-                (user_id,),
+                (user_id, user_id),
             ).fetchall()
             hardest_words = [
                 {
                     "translit": str(r["translit"]),
                     "target_script": str(r["target_script"]),
                     "english": str(r["english"]),
-                    "exposures": int(r["exposures"]),
-                    "clicks": int(r["asked_meaning"]),
+                    "exposures": int(r["exp_cnt"]),
+                    "clicks": int(r["clk_cnt"]),
                     "score_pct": round(float(r["score"]) * 100.0, 0),
                 }
                 for r in hard_rows

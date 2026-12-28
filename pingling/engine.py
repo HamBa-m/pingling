@@ -299,7 +299,7 @@ class PinglingEngine:
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(user_id, item_id) DO UPDATE SET
                         score = excluded.score,
-                        asked_meaning = item_mastery.asked_meaning + excluded.asked_meaning,
+                        asked_meaning = excluded.asked_meaning,
                         unassisted_hits = excluded.unassisted_hits,
                         last_seen_at = excluded.last_seen_at,
                         mastered_at = excluded.mastered_at

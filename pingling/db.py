@@ -161,6 +161,25 @@ class PinglingDB:
                 conn.execute("ALTER TABLE messages ADD COLUMN events_finalized INTEGER NOT NULL DEFAULT 0")
             if "read_at" not in cols:
                 conn.execute("ALTER TABLE messages ADD COLUMN read_at TEXT")
+            # Backfill read_at on answered historical user messages (idempotent)
+            conn.execute(
+                """
+                UPDATE messages AS u
+                SET read_at = (
+                    SELECT MIN(p.created_at) FROM messages AS p
+                    WHERE p.persona_id = u.persona_id
+                      AND p.sender = 'persona'
+                      AND p.created_at >= u.created_at
+                )
+                WHERE u.sender = 'user' AND u.read_at IS NULL
+                  AND EXISTS (
+                      SELECT 1 FROM messages AS p
+                      WHERE p.persona_id = u.persona_id
+                        AND p.sender = 'persona'
+                        AND p.created_at >= u.created_at
+                  )
+                """
+            )
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.db_path), timeout=15.0)

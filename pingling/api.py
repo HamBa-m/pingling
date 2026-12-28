@@ -5,13 +5,14 @@ import base64
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from pingling import __version__
 from pingling.engine import DEFAULT_DB_PATH, DEFAULT_PACK_DIR, PinglingEngine
 from pingling.llm import LLMUnavailableError
+from pingling.logging_utils import get_log_path, log_event, read_recent_events, summarize_logs
 from pingling.models import (
     AvatarUploadRequest,
     LLMProbeRequest,
@@ -46,6 +47,33 @@ def create_app(
     @app.get("/")
     def index() -> FileResponse:
         return FileResponse(STATIC_DIR / "index.html")
+
+    @app.get("/logs")
+    def logs_page() -> FileResponse:
+        return FileResponse(STATIC_DIR / "logs.html")
+
+    @app.get("/api/logs/summary")
+    def logs_summary() -> dict[str, Any]:
+        return summarize_logs()
+
+    @app.get("/api/logs")
+    def logs_recent(
+        limit: int = Query(default=200, ge=1, le=1000),
+        event: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        return {"events": read_recent_events(limit=limit, event_filter=event or None)}
+
+    @app.get("/api/logs/download")
+    def logs_download() -> FileResponse:
+        path = get_log_path()
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("", encoding="utf-8")
+        return FileResponse(
+            path,
+            media_type="application/x-ndjson",
+            filename="pingling.jsonl",
+        )
 
     @app.get("/api/health")
     def health() -> dict[str, Any]:
@@ -127,7 +155,25 @@ def create_app(
         except AssertionError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except LLMUnavailableError as exc:
+            log_event(
+                "api_error",
+                level="ERROR",
+                path=f"/api/chats/{persona_id}/messages",
+                method="POST",
+                status_code=503,
+                error=type(exc).__name__,
+            )
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except Exception as exc:
+            log_event(
+                "api_error",
+                level="ERROR",
+                path=f"/api/chats/{persona_id}/messages",
+                method="POST",
+                status_code=500,
+                error=type(exc).__name__,
+            )
+            raise
 
     @app.delete("/api/chats/{persona_id}/messages")
     def clear_chat(persona_id: str) -> dict[str, Any]:

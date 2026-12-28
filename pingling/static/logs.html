@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logs · Pingling</title>
+  <link rel="icon" type="image/x-icon" href="/static/favicons/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/favicons/favicon-32x32.png" />
+  <style>
+    :root {
+      --bg: #111b21;
+      --panel: #202c33;
+      --hover: #2a3942;
+      --border: #2f3b43;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --green: #00a884;
+      --warn: #f5b942;
+      --danger: #ef6f6c;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    }
+    html[data-theme="light"] {
+      --bg: #f0f2f5;
+      --panel: #ffffff;
+      --hover: #f5f6f6;
+      --border: #d9dee2;
+      --text: #111b21;
+      --muted: #667781;
+      --green: #00a884;
+      --warn: #b45309;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 20px 48px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .title-group img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0;
+      font-weight: 600;
+    }
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--hover); }
+    .btn-primary {
+      background: var(--green);
+      border-color: var(--green);
+      color: #0b141a;
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 650;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-val.bad { color: var(--danger); }
+    .kpi-val.warn { color: var(--warn); }
+    .kpi-val.good { color: var(--green); }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+    .counts-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .chip {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: var(--bg);
+      cursor: pointer;
+    }
+    .chip.active {
+      border-color: var(--green);
+      color: var(--green);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 62vh;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      z-index: 1;
+    }
+    tr:hover td { background: var(--hover); }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+    .lvl {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+    .lvl-INFO { background: rgba(0, 168, 132, 0.16); color: var(--green); }
+    .lvl-ERROR { background: rgba(239, 111, 108, 0.18); color: var(--danger); }
+    .lvl-WARN, .lvl-WARNING { background: rgba(245, 185, 66, 0.18); color: var(--warn); }
+    .details-cell {
+      color: var(--muted);
+      max-width: 560px;
+      word-break: break-word;
+    }
+    .empty {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title-group">
+        <img src="/static/avatars/pingling_bot.jpg" alt="Pingling" />
+        <div>
+          <h1>Logs &amp; Telemetry</h1>
+          <div class="subtitle">Metadata only &middot; no chat text recorded &middot; <span id="file-size">0 B</span></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="btn-theme" class="btn" type="button" title="Toggle theme">◐</button>
+        <button id="btn-refresh" class="btn" type="button">Refresh</button>
+        <a class="btn" href="/api/logs/download" download="pingling.jsonl">Download JSONL</a>
+        <a class="btn btn-primary" href="/">Back to Pingling</a>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="Summary metrics">
+      <div class="kpi">
+        <div class="kpi-label">Total events</div>
+        <div id="kpi-total" class="kpi-val">0</div>
+        <div id="kpi-replies" class="kpi-sub">0 LLM replies</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Errors</div>
+        <div id="kpi-errors" class="kpi-val">0</div>
+        <div id="kpi-unclosed" class="kpi-sub">0 unclosed &lt;think&gt;</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">LLM latency</div>
+        <div id="kpi-avg" class="kpi-val">&mdash;</div>
+        <div id="kpi-p95" class="kpi-sub">p95: &mdash;</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Think rate</div>
+        <div id="kpi-think" class="kpi-val">&mdash;</div>
+        <div class="kpi-sub">replies with &lt;think&gt;</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Band fallback</div>
+        <div id="kpi-fallback" class="kpi-val">&mdash;</div>
+        <div class="kpi-sub">same-CEFR backup</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Zero injections</div>
+        <div id="kpi-zero" class="kpi-val">0</div>
+        <div class="kpi-sub">pure English replies</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <label for="filter-event" class="subtitle">Event</label>
+          <select id="filter-event">
+            <option value="">All events</option>
+          </select>
+          <label for="filter-limit" class="subtitle">Limit</label>
+          <select id="filter-limit">
+            <option value="100">100</option>
+            <option value="200" selected>200</option>
+            <option value="500">500</option>
+          </select>
+        </div>
+        <span id="last-updated" class="subtitle"></span>
+      </div>
+      <div id="counts-strip" class="counts-strip"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time (UTC)</th>
+              <th>Level</th>
+              <th>Event</th>
+              <th>Metadata</th>
+            </tr>
+          </thead>
+          <tbody id="events-body"></tbody>
+        </table>
+        <div id="empty-msg" class="empty" style="display:none;">No events match this filter yet.</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const savedTheme = localStorage.getItem("pingling-theme") || "dark";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+
+    document.getElementById("btn-theme").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", cur);
+      localStorage.setItem("pingling-theme", cur);
+    });
+
+    const filterEl = document.getElementById("filter-event");
+    const limitEl = document.getElementById("filter-limit");
+
+    function fmtBytes(n) {
+      if (!n) return "0 B";
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+      return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function fmtTs(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toISOString().replace("T", " ").slice(0, 19);
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    async function loadLogs() {
+      const event = filterEl.value;
+      const limit = limitEl.value;
+      const qs = new URLSearchParams({ limit });
+      if (event) qs.set("event", event);
+
+      const [sumRes, evRes] = await Promise.all([
+        fetch("/api/logs/summary"),
+        fetch(`/api/logs?${qs.toString()}`),
+      ]);
+      if (!sumRes.ok || !evRes.ok) return;
+      const sum = await sumRes.json();
+      const evData = await evRes.json();
+
+      document.getElementById("file-size").textContent = fmtBytes(sum.file_size_bytes);
+      document.getElementById("kpi-total").textContent = sum.total_events;
+      document.getElementById("kpi-replies").textContent = `${sum.llm_replies} LLM replies`;
+
+      const errEl = document.getElementById("kpi-errors");
+      errEl.textContent = sum.error_count;
+      errEl.className = "kpi-val" + (sum.error_count > 0 ? " bad" : " good");
+      document.getElementById("kpi-unclosed").textContent = `${sum.unclosed_think_count} unclosed <think>`;
+
+      document.getElementById("kpi-avg").textContent =
+        sum.llm_avg_latency_ms !== null ? `${sum.llm_avg_latency_ms} ms` : "—";
+      document.getElementById("kpi-p95").textContent =
+        sum.llm_p95_latency_ms !== null ? `p95: ${sum.llm_p95_latency_ms} ms` : "p95: —";
+
+      document.getElementById("kpi-think").textContent =
+        sum.think_rate_pct !== null ? `${sum.think_rate_pct}%` : "—";
+      document.getElementById("kpi-fallback").textContent =
+        sum.band_fallback_rate_pct !== null ? `${sum.band_fallback_rate_pct}%` : "—";
+
+      const zeroEl = document.getElementById("kpi-zero");
+      zeroEl.textContent = sum.zero_injection_count;
+      zeroEl.className = "kpi-val" + (sum.zero_injection_count > 0 ? " warn" : "");
+
+      // Populate event dropdown + clickable count chips
+      const prevVal = filterEl.value;
+      const names = Object.keys(sum.event_counts || {});
+      filterEl.innerHTML = `<option value="">All events</option>` +
+        names.map((n) => `<option value="${esc(n)}">${esc(n)} (${sum.event_counts[n]})</option>`).join("");
+      filterEl.value = names.includes(prevVal) ? prevVal : "";
+
+      const strip = document.getElementById("counts-strip");
+      strip.innerHTML = names.map((n) => {
+        const active = n === filterEl.value ? " active" : "";
+        return `<button class="chip${active}" data-ev="${esc(n)}" type="button">${esc(n)}: <strong>${sum.event_counts[n]}</strong></button>`;
+      }).join("");
+      strip.querySelectorAll(".chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-ev");
+          filterEl.value = filterEl.value === target ? "" : target;
+          loadLogs();
+        });
+      });
+
+      const tbody = document.getElementById("events-body");
+      const empty = document.getElementById("empty-msg");
+      const events = evData.events || [];
+      if (events.length === 0) {
+        tbody.innerHTML = "";
+        empty.style.display = "block";
+      } else {
+        empty.style.display = "none";
+        tbody.innerHTML = events.map((ev) => {
+          const { ts, level, event: name, ...rest } = ev;
+          const pairs = Object.entries(rest)
+            .map(([k, v]) => `<span><strong>${esc(k)}</strong>=${esc(v)}</span>`)
+            .join(" &middot; ");
+          const lvl = String(level || "INFO").toUpperCase();
+          return `
+            <tr>
+              <td class="mono">${esc(fmtTs(ts))}</td>
+              <td><span class="lvl lvl-${esc(lvl)}">${esc(lvl)}</span></td>
+              <td class="mono">${esc(name)}</td>
+              <td class="details-cell mono">${pairs || "—"}</td>
+            </tr>`;
+        }).join("");
+      }
+
+      document.getElementById("last-updated").textContent =
+        `Updated ${new Date().toLocaleTimeString()}`;
+    }
+
+    document.getElementById("btn-refresh").addEventListener("click", loadLogs);
+    filterEl.addEventListener("change", loadLogs);
+    limitEl.addEventListener("change", loadLogs);
+    loadLogs();
+  </script>
+</body>
+</html>

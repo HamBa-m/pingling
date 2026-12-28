@@ -48,6 +48,8 @@ uv pip install --python .venv/Scripts/python.exe -e ".[dev]"
 
 Open `http://127.0.0.1:8000`, click **⚙ Settings**, pick `LM Studio`, `Ollama`, or `llama.cpp`, and start chatting.
 
+- **Logs & stats dashboard:** `http://127.0.0.1:8000/logs` *(metadata only, no chat text; also linked under **Settings → Advanced**)*.
+
 *(Optional)* Run tests: `.venv/Scripts/python -m pytest -v`  
 *(Optional)* Rebuild the Russian pack: `.venv/Scripts/python scripts/build_ru_pack.py`
 

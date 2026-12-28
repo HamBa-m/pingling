@@ -103,6 +103,7 @@ class LocalLLMClient:
         self.settings = settings
         self.base_url = normalize_base_url(settings.llm_base_url)
         self._transport = transport
+        self.last_call_meta: dict[str, Any] = {}
 
     def _client(self) -> httpx.Client:
         return httpx.Client(
@@ -220,9 +221,22 @@ class LocalLLMClient:
                     "content": "[Send Hambam a short spontaneous WhatsApp message in pure English.]",
                 }
             )
-        return strip_reasoning(
-            self._chat(messages, temperature=self.settings.llm_temperature, use_penalties=True)
-        )
+        t0 = time.perf_counter()
+        raw = self._chat(messages, temperature=self.settings.llm_temperature, use_penalties=True)
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+        low_raw = raw.lower()
+        had_think = "<think>" in low_raw
+        unclosed_think = had_think and ("</think>" not in low_raw)
+        cleaned = strip_reasoning(raw)
+        self.last_call_meta = {
+            "model": self.settings.llm_model,
+            "latency_ms": latency_ms,
+            "had_think": had_think,
+            "unclosed_think": unclosed_think,
+            "raw_len": len(raw),
+            "clean_len": len(cleaned),
+        }
+        return cleaned
 
     def extract_memory(
         self,

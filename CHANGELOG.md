@@ -2,6 +2,14 @@
 
 All notable changes to Pingling are documented in this file. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.10.0] - 2026-12-28
+
+### Added
+- **Metadata-only structured logging (`pingling/logging_utils.py`):** Rotating JSONL event log (`logs/pingling.jsonl`, 5 MB × 3 backups, zero extra dependencies, gitignored). Records `llm_reply`, `memory_extract`, `word_click`, `word_mastered`, `level_up`, `proactive_sent`, `proactive_error`, and `api_error` without logging raw chat text.
+- **Logs & Telemetry dashboard (`/logs`):** Standalone page matching Pingling's dark/light theme with KPI cards (`Total events`, `Errors`, `LLM latency avg/p95`, `Think rate`, `Band fallback`, `Zero injections`), event filter dropdown, clickable count chips, and recent events table.
+- **Logs API:** Added `GET /api/logs/summary`, `GET /api/logs`, and `GET /api/logs/download`.
+- **Settings → Advanced links:** Added **Open dashboard** and **Download logs** buttons right next to **Test connection**.
+
 ## [0.9.2] - 2026-12-27
 
 ### Added

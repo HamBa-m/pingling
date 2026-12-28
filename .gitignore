@@ -17,6 +17,7 @@ data/*.sqlite-shm
 *.sqlite3
 *.db
 *.tmp
+logs/
 
 # OS / IDE
 .env

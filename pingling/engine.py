@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import random
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -17,6 +18,7 @@ from pingling.bot import (
 )
 from pingling.db import PinglingDB
 from pingling.llm import LLMUnavailableError, LocalLLMClient, probe_endpoint
+from pingling.logging_utils import log_event
 from pingling.models import AppSettings, LLMProbeResult
 from pingling.proactive import should_persona_initiate
 from pingling.weaver import cyrillic_probability_for_level, extract_english_aliases, weave_russian_tokens
@@ -267,6 +269,7 @@ class PinglingEngine:
                 ).fetchone()
                 prev_mastered = existing["mastered_at"] if existing else None
                 new_mastered = prev_mastered or (now_iso if is_mastered else None)
+                newly_mastered = prev_mastered is None and new_mastered is not None
 
                 conn.execute(
                     """
@@ -281,6 +284,13 @@ class PinglingEngine:
                     """,
                     (self.user_id, iid, round(rate, 4), n, clicks, no_clicks, now_iso, new_mastered),
                 )
+                if newly_mastered:
+                    log_event(
+                        "word_mastered",
+                        item_id=iid,
+                        window_size=n,
+                        clean_reads=no_clicks,
+                    )
 
     def _record_exposures(self, item_ids: list[str], now_iso: str) -> None:
         if not item_ids:
@@ -351,6 +361,13 @@ class PinglingEngine:
                     """,
                     (uuid.uuid4().hex, BOT_PERSONA_ID, bot_msg, now_iso),
                 )
+            log_event(
+                "level_up",
+                from_level=cur_lid,
+                to_level=new_lid,
+                cefr_band=new_lvl["cefr_band"],
+                persona_id=persona_id,
+            )
             return {"level_id": new_lid, "cefr_band": new_lvl["cefr_band"], "title": new_lvl["title"], "event_text": event_text}
 
     def _save_message(
@@ -411,12 +428,26 @@ class PinglingEngine:
         user_turns = sum(1 for m in history if m["sender"] == "user")
         if user_turns == 0 or user_turns % 4 != 0:
             return
+        t0 = time.perf_counter()
         try:
             existing = self.db.get_persona_memory(persona["persona_id"], limit=20)
             new_facts = self._get_llm().extract_memory(persona, history, existing)
             self.db.add_persona_memory_facts(persona["persona_id"], new_facts)
-        except Exception:
-            pass
+            log_event(
+                "memory_extract",
+                persona_id=persona["persona_id"],
+                facts_added=len(new_facts),
+                latency_ms=round((time.perf_counter() - t0) * 1000.0, 1),
+            )
+        except Exception as exc:
+            log_event(
+                "memory_extract",
+                level="ERROR",
+                persona_id=persona["persona_id"],
+                facts_added=0,
+                latency_ms=round((time.perf_counter() - t0) * 1000.0, 1),
+                error=type(exc).__name__,
+            )
 
     def get_app_state(self) -> dict[str, Any]:
         profile = self.db.get_user_profile(self.user_id)
@@ -500,6 +531,7 @@ class PinglingEngine:
 
     def record_word_click(self, message_id: str, item_id: str) -> dict[str, Any]:
         res = self.db.record_word_click(message_id, item_id)
+        log_event("word_click", message_id=message_id, item_id=item_id)
         # Recompute mastery immediately if that message was already finalized
         self._recompute_item_mastery([item_id], _utc_now().isoformat())
         return res
@@ -567,7 +599,8 @@ class PinglingEngine:
         require_one = self._consecutive_empty_persona_replies(persona_id) >= MAX_PURE_ENGLISH_STREAK
 
         # Single fluent ENGLISH call to local LLM with lean clock + gap + 2-step CoT prompt
-        english_reply = self._get_llm().persona_reply_english(
+        llm = self._get_llm()
+        english_reply = llm.persona_reply_english(
             persona=persona,
             user_bio=profile["bio"],
             memory_facts=memory_facts,
@@ -578,6 +611,7 @@ class PinglingEngine:
             ask_user_to_ask=(self._rng.random() < 0.25),
             require_one_hint=require_one,
         )
+        llm_meta = dict(getattr(llm, "last_call_meta", {}) or {})
 
         # Deterministic Diglot-Weave injection + B1->B2 Cyrillic ramp
         cyr_prob = cyrillic_probability_for_level(
@@ -590,6 +624,7 @@ class PinglingEngine:
             max_replacements=5,
             rng=self._rng,
         )
+        used_band_fallback = False
         # Same-CEFR-band passive fallback if active sublevel yielded 0 natural matches
         if not injected_ids:
             band_items = self._same_band_fallback_items(active_level_id, sublevel["cefr_band"])
@@ -601,6 +636,24 @@ class PinglingEngine:
                     max_replacements=2,
                     rng=self._rng,
                 )
+                used_band_fallback = bool(injected_ids)
+
+        log_event(
+            "llm_reply",
+            persona_id=persona_id,
+            model=llm_meta.get("model"),
+            latency_ms=llm_meta.get("latency_ms"),
+            had_think=llm_meta.get("had_think", False),
+            unclosed_think=llm_meta.get("unclosed_think", False),
+            raw_len=llm_meta.get("raw_len", 0),
+            clean_len=llm_meta.get("clean_len", 0),
+            hints_count=len(hint_words),
+            require_one_hint=require_one,
+            injected_count=len(injected_ids),
+            band_fallback=used_band_fallback,
+            cyrillic_ratio=cyr_prob,
+            level_id=active_level_id,
+        )
 
         reply_msg = self._save_message(
             persona_id=persona_id,
@@ -679,6 +732,12 @@ class PinglingEngine:
                             created_at=now.astimezone(timezone.utc).isoformat(),
                         )
                         generated.append(hmsg)
+                        log_event(
+                            "proactive_sent",
+                            persona_id=BOT_PERSONA_ID,
+                            kind="holiday",
+                            injected_count=0,
+                        )
 
                 with self.db.transaction() as conn:
                     last_pro = conn.execute(
@@ -713,6 +772,12 @@ class PinglingEngine:
                     events_finalized=True,
                 )
                 generated.append(msg)
+                log_event(
+                    "proactive_sent",
+                    persona_id=BOT_PERSONA_ID,
+                    kind="weekly",
+                    injected_count=0,
+                )
                 continue
 
             with self.db.transaction() as conn:
@@ -755,7 +820,13 @@ class PinglingEngine:
                     gap_context=_format_gap_context(last_dt, now),
                     is_proactive=True,
                 )
-            except LLMUnavailableError:
+            except LLMUnavailableError as exc:
+                log_event(
+                    "proactive_error",
+                    level="ERROR",
+                    persona_id=pid,
+                    error=type(exc).__name__,
+                )
                 continue
 
             tokens, injected_ids = weave_russian_tokens(
@@ -776,6 +847,12 @@ class PinglingEngine:
                 events_finalized=(len(injected_ids) == 0),
             )
             self._record_exposures(injected_ids, msg["created_at"])
+            log_event(
+                "proactive_sent",
+                persona_id=pid,
+                kind="chat",
+                injected_count=len(injected_ids),
+            )
             generated.append(msg)
 
         return generated

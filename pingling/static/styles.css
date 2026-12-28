@@ -592,7 +592,7 @@ html[data-theme="light"] .ru-token {
   background: var(--wa-chat-bg); color: var(--wa-text);
   border: 1px solid var(--wa-border); border-radius: 8px; padding: 8px 10px;
 }
-.adv-test-row { display: flex; justify-content: flex-start; }
+.adv-test-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
 
 .probe-box {
   font-size: 0.8rem; padding: 8px 10px; border-radius: 8px;
@@ -601,6 +601,7 @@ html[data-theme="light"] .ru-token {
 .modal-actions { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
 .spacer { flex: 1; }
 .btn-primary, .btn-secondary {
+  display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
   border-radius: 8px; padding: 8px 16px; font-weight: 600; font-size: 0.86rem; cursor: pointer; border: 1px solid transparent;
 }
 .btn-primary { background: var(--wa-green); color: #111b21; }

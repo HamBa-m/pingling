@@ -95,6 +95,21 @@ Open `http://127.0.0.1:8000` — on first launch, a quick **2-step setup guide**
 
 ---
 
+## Roadmap & Contributor To-Do
+
+PRs and language packs are welcome! Good places to jump in:
+
+- [ ] **New language packs** — build a second pack (e.g., German, Spanish, Arabic) following [docs/CUSTOM_PACKS.md](docs/CUSTOM_PACKS.md).
+- [ ] **Smarter Diglot-Weave matching** — avoid replacing English discourse fillers (e.g., `"hey"` in `"But hey, ..."`, `"well"` in `"aligns well"`).
+- [ ] **Images in chat (v2)** — one-way system → user images to illustrate words and situations.
+- [ ] **Voice / TTS audio bubbles** — listening comprehension and pronunciation practice.
+- [ ] **Backup & export** — one-click export/import of `item_mastery` and learned words (JSON / SQLite).
+- [ ] **PWA / desktop notifications** — notify when a delayed realistic-pace reply arrives.
+- [ ] **Light-mode & mobile polish** — audit spacing, popovers, and modals on narrow viewports.
+- [ ] **Sidebar read-tick sync** — match the chat-list preview `✓` / `✓✓` to the actual `read_at` state of the last outgoing message.
+
+---
+
 ## Docs & License
 
 - Architecture: [docs/DESIGN.md](docs/DESIGN.md) · Custom language packs: [docs/CUSTOM_PACKS.md](docs/CUSTOM_PACKS.md) · Changes: [CHANGELOG.md](CHANGELOG.md)

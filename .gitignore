@@ -18,6 +18,7 @@ data/*.sqlite-shm
 *.db
 *.tmp
 logs/
+*.mp4
 
 # OS / IDE
 .env

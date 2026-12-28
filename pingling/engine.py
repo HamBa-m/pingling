@@ -20,7 +20,7 @@ from pingling.db import PinglingDB
 from pingling.llm import LLMUnavailableError, LocalLLMClient, probe_endpoint
 from pingling.logging_utils import log_event
 from pingling.models import AppSettings, LLMProbeResult
-from pingling.proactive import should_persona_initiate
+from pingling.proactive import SILENCE_THRESHOLD_HOURS, is_silence_checkin_due, should_persona_initiate
 from pingling.weaver import cyrillic_probability_for_level, extract_english_aliases, weave_russian_tokens
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -69,6 +69,23 @@ def _format_gap_context(last_dt: datetime | None, now_local: datetime) -> str:
     if secs < 86400:
         return f"Last message: {int(secs // 3600)} hr ago"
     return f"Last message: {int(secs // 86400)} days ago"
+
+
+def _format_silence_note(
+    last_user_dt: datetime | None,
+    now_local: datetime,
+    is_proactive: bool = False,
+) -> str:
+    if last_user_dt is None:
+        return ""
+    now_utc = now_local.astimezone(timezone.utc) if now_local.tzinfo else now_local.replace(tzinfo=timezone.utc)
+    hours = (now_utc - last_user_dt).total_seconds() / 3600.0
+    if hours < SILENCE_THRESHOLD_HOURS:
+        return ""
+    days = max(2, int(hours // 24))
+    if is_proactive:
+        return f"Silence note: Hambam hasn't replied in {days} days — briefly check in or react in character (don't lecture)."
+    return f"Silence note: Hambam is finally replying after {days} days of silence — briefly notice it in character before answering (don't lecture)."
 
 
 _TIME_GREETING_HOURS: dict[str, tuple[int, ...]] = {
@@ -567,6 +584,9 @@ class PinglingEngine:
         prev_history = self.db.get_messages(persona_id, limit=16)
         last_prev = next((m for m in reversed(prev_history) if m["sender"] in ("persona", "user")), None)
         last_dt = _parse_iso(last_prev["created_at"]) if last_prev else None
+        last_user_prev = next((m for m in reversed(prev_history) if m["sender"] == "user"), None)
+        last_user_dt = _parse_iso(last_user_prev["created_at"]) if last_user_prev else None
+        silence_note = _format_silence_note(last_user_dt, now_local, is_proactive=False)
         ongoing_thread = bool(
             last_dt and (now_local.astimezone(timezone.utc) - last_dt).total_seconds() < 1800
             and any(m["sender"] == "persona" for m in prev_history)
@@ -608,6 +628,7 @@ class PinglingEngine:
             hint_english_words=hint_words,
             time_context=_format_time_context(now_local),
             gap_context=_format_gap_context(last_dt, now_local),
+            silence_note=silence_note,
             ask_user_to_ask=(self._rng.random() < 0.25),
             require_one_hint=require_one,
         )
@@ -785,6 +806,10 @@ class PinglingEngine:
                     "SELECT created_at FROM messages WHERE persona_id = ? ORDER BY created_at DESC LIMIT 1",
                     (pid,),
                 ).fetchone()
+                last_user_row = conn.execute(
+                    "SELECT created_at FROM messages WHERE persona_id = ? AND sender = 'user' ORDER BY created_at DESC LIMIT 1",
+                    (pid,),
+                ).fetchone()
                 unread_pro = int(
                     conn.execute(
                         "SELECT COUNT(*) AS c FROM messages WHERE persona_id = ? AND is_proactive = 1 AND is_read = 0",
@@ -792,6 +817,14 @@ class PinglingEngine:
                     ).fetchone()["c"]
                 )
             last_dt = _parse_iso(last_row["created_at"]) if last_row else None
+            last_user_dt = _parse_iso(last_user_row["created_at"]) if last_user_row else None
+            silence_due = is_silence_checkin_due(
+                persona=persona,
+                now_local=now,
+                last_message_at=last_dt,
+                last_user_message_at=last_user_dt,
+                unread_proactive_count=unread_pro,
+            )
 
             if force_persona_id is None and not should_persona_initiate(
                 persona=persona,
@@ -799,6 +832,7 @@ class PinglingEngine:
                 last_message_at=last_dt,
                 unread_proactive_count=unread_pro,
                 rng=self._rng,
+                last_user_message_at=last_user_dt,
             ):
                 continue
 
@@ -808,6 +842,7 @@ class PinglingEngine:
             )
             memory_facts = self.db.get_persona_memory(pid, limit=12)
             history = self.db.get_messages(pid, limit=10)
+            pro_silence_note = _format_silence_note(last_user_dt, now, is_proactive=True)
 
             try:
                 english_text = self._get_llm().persona_reply_english(
@@ -818,6 +853,7 @@ class PinglingEngine:
                     hint_english_words=hint_words,
                     time_context=_format_time_context(now),
                     gap_context=_format_gap_context(last_dt, now),
+                    silence_note=pro_silence_note,
                     is_proactive=True,
                 )
             except LLMUnavailableError as exc:
@@ -852,6 +888,7 @@ class PinglingEngine:
                 persona_id=pid,
                 kind="chat",
                 injected_count=len(injected_ids),
+                silence_checkin=silence_due,
             )
             generated.append(msg)
 

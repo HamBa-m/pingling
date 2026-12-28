@@ -173,6 +173,7 @@ class LocalLLMClient:
         hint_english_words: list[str],
         time_context: str = "",
         gap_context: str = "",
+        silence_note: str = "",
         is_proactive: bool = False,
         ask_user_to_ask: bool = False,
         require_one_hint: bool = False,
@@ -181,7 +182,7 @@ class LocalLLMClient:
         memory_block = "\n".join(f"- {f}" for f in memory_facts) if memory_facts else "- (none yet)"
         hints_line = ", ".join(f'"{w}"' for w in hint_english_words) if hint_english_words else "(none)"
 
-        ctx_lines = [line for line in (time_context, gap_context) if line]
+        ctx_lines = [line for line in (time_context, gap_context, silence_note) if line]
         ctx_block = ("\n".join(f"- {line}" for line in ctx_lines) + "\n") if ctx_lines else ""
 
         extra = ""

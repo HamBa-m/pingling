@@ -2,6 +2,12 @@
 
 All notable changes to Pingling are documented in this file. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.12.0] - 2026-12-28
+
+### Added
+- **48h silence check-ins (`pingling/proactive.py`):** When you haven't replied to a persona for ≥ 48 hours, that persona can send **1 extra** proactive check-in past `max_unread` (with a 48h anti-spam cap between messages), across all 4 human personas.
+- **In-character silence hints (`pingling/engine.py`, `pingling/llm.py`):** Passes a brief `Silence note:` line in the `Now:` block both on 48h+ proactive check-ins and when you finally reply after ≥ 2 days away, so personas react naturally in character without lecturing.
+
 ## [0.11.1] - 2026-12-28
 
 ### Fixed

@@ -183,6 +183,7 @@ def create_app(
                 method="POST",
                 status_code=503,
                 error=type(exc).__name__,
+                detail=str(exc)[:240],
             )
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except Exception as exc:
@@ -193,6 +194,7 @@ def create_app(
                 method="POST",
                 status_code=500,
                 error=type(exc).__name__,
+                detail=str(exc)[:240],
             )
             raise
 

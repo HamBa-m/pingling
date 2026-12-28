@@ -466,6 +466,7 @@ class PinglingEngine:
                 facts_added=0,
                 latency_ms=round((time.perf_counter() - t0) * 1000.0, 1),
                 error=type(exc).__name__,
+                detail=str(exc)[:240],
             )
 
     def get_app_state(self) -> dict[str, Any]:
@@ -870,6 +871,7 @@ class PinglingEngine:
                     level="ERROR",
                     persona_id=pid,
                     error=type(exc).__name__,
+                    detail=str(exc)[:240],
                 )
                 continue
 

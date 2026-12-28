@@ -1,5 +1,7 @@
 # Pingling
 
+[![Tests](https://github.com/HamBa-m/pingling/actions/workflows/test.yml/badge.svg)](https://github.com/HamBa-m/pingling/actions/workflows/test.yml)
+
 A calm, WhatsApp-style app for learning Russian just by chatting—powered by local LLMs (`LM Studio`, `Ollama`, `llama.cpp`).
 
 No courses, no flashcards, no progress bars. Just text four characters living in Saint Petersburg while Russian words naturally slip into the conversation.
@@ -40,10 +42,18 @@ Names & genders adapt to your profile (switchable in onboarding or **Profile**).
 
 ## Quickstart
 
+**Windows (PowerShell):**
 ```bash
 uv venv .venv
 uv pip install --python .venv/Scripts/python.exe -e ".[dev]"
 .venv/Scripts/python -m pingling --host 127.0.0.1 --port 8000
+```
+
+**macOS / Linux:**
+```bash
+uv venv .venv
+uv pip install --python .venv/bin/python -e ".[dev]"
+.venv/bin/python -m pingling --host 127.0.0.1 --port 8000
 ```
 
 Open `http://127.0.0.1:8000` — on first launch, a quick **2-step setup guide** asks for your name, age, gender (adapting the cast to you), and local LLM (`LM Studio`, `Ollama`, or `llama.cpp`).
@@ -51,8 +61,8 @@ Open `http://127.0.0.1:8000` — on first launch, a quick **2-step setup guide**
 - **Learning stats dashboard:** `http://127.0.0.1:8000/stats` *(also linked inside **Profile → Journey**)*.
 - **Logs & telemetry dashboard:** `http://127.0.0.1:8000/logs` *(metadata only, no chat text; also linked under **Settings → Advanced**)*.
 
-*(Optional)* Run tests: `.venv/Scripts/python -m pytest -v`  
-*(Optional)* Rebuild the Russian pack: `.venv/Scripts/python scripts/build_ru_pack.py`
+*(Optional)* Run tests: `pytest -v` *(inside `.venv`)*  
+*(Optional)* Rebuild the Russian pack: `python scripts/build_ru_pack.py`
 
 > **Local LLM required:** Human chats need a running local LLM server. The **`Pingling ✓`** bot (`report`, `stats`, `words`, `review`, `holidays`, `help`) always works offline.
 
@@ -60,6 +70,6 @@ Open `http://127.0.0.1:8000` — on first launch, a quick **2-step setup guide**
 
 ## Docs & License
 
-- Architecture: [docs/DESIGN.md](docs/DESIGN.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
+- Architecture: [docs/DESIGN.md](docs/DESIGN.md) · Custom language packs: [docs/CUSTOM_PACKS.md](docs/CUSTOM_PACKS.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
 - Code license: **MIT + NO CLAUDE License (`MITNC-1.0`)** — source-available, not OSI-approved open source. See [LICENSE](LICENSE).
 - A1–B2 Russian dataset: **CC BY 4.0** (SMARTool).

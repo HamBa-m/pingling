@@ -9,6 +9,18 @@
     mariya: { phone: "+7 952 619-40-27", about: "looking for good coffee & dry sidewalks ☁️", subtitle: "online" },
     pingling_bot: { phone: "Official account", about: "Weekly reports, journey stats & milestones. Text 'help' anytime.", subtitle: "Official account" },
   };
+  const CONTACT_META_FEMALE_USER = {
+    artyom: { phone: "+7 921 482-19-04", about: "sketching layouts & burning midnight tea", subtitle: "online" },
+    dmitriy: { phone: "+7 911 703-55-18", about: "at the lab. ping only if the build is red.", subtitle: "SPbU Lab" },
+    elena: { phone: "+7 812 328-94-11", about: "SPbU · Office hours Tue/Thu 14:00–16:00", subtitle: "St. Petersburg University" },
+    mariya: { phone: "+7 952 619-40-27", about: "hunting decent espresso around Petrogradskaya ☕", subtitle: "online" },
+    pingling_bot: CONTACT_META.pingling_bot,
+  };
+  function getContactMeta(personaId) {
+    const isFemale = state && state.user && String(state.user.gender || "").toLowerCase() === "female";
+    const table = isFemale ? CONTACT_META_FEMALE_USER : CONTACT_META;
+    return table[personaId] || { phone: "+7 812 000-00-00", about: "Hey there! I am using Pingling.", subtitle: "online" };
+  }
   const BOT_ID = "pingling_bot";
   const VERIFIED_SVG = `<span class="verified-badge" title="Official Pingling account">✓</span>`;
   const $ = (id) => document.getElementById(id);
@@ -309,7 +321,7 @@
   }
 
   function populateContactDrawer(p) {
-    const meta = CONTACT_META[p.persona_id] || { phone: "+7 812 000-00-00", about: "Hey there! I am using Pingling.", subtitle: "online" };
+    const meta = getContactMeta(p.persona_id);
     setAvatarEl($("contact-avatar"), p);
     $("contact-name").innerHTML = nameWithBadgeHtml(p);
     $("contact-phone").textContent = meta.phone;

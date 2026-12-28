@@ -1,4 +1,4 @@
-"""Pingling v0.13.0 — First-time onboarding wizard and gender-adaptive personas."""
+"""Pingling v0.14.0 — Flipped persona avatars, CI, cross-platform docs, and updated DESIGN.md."""
 from __future__ import annotations
 
-__version__ = "0.13.0"
+__version__ = "0.14.0"

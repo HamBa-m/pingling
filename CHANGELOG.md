@@ -2,6 +2,18 @@
 
 All notable changes to Pingling are documented in this file. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.14.0] - 2026-12-28
+
+### Added
+- **4 flipped persona portraits:** Added realistic Saint Petersburg portraits for `alina.jpg`, `darya.jpg`, `sergey.jpg`, and `maksim.jpg` in `pingling/static/avatars/`.
+- **GitHub Actions CI (`.github/workflows/test.yml`):** Runs `pytest -v` on Python 3.11 & 3.12 on every push/PR to `main` (with status badge in `README.md`).
+- **Custom language packs guide (`docs/CUSTOM_PACKS.md`):** Documents the JSON schema to build packs for other languages.
+
+### Changed
+- **Gender-aware `CONTACT_META` (`pingling/static/app.js`):** Contact Info drawer bios now match the flipped cast (`Алина`, `Дарья`, `Сергей Петрович`, `Максим`).
+- **Cross-platform Quickstart (`README.md`):** Added macOS/Linux commands alongside Windows PowerShell.
+- **Synced `docs/DESIGN.md`:** Brought architecture documentation fully up to date with `v0.14.0`.
+
 ## [0.13.0] - 2026-12-28
 
 ### Added

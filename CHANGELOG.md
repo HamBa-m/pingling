@@ -2,6 +2,15 @@
 
 All notable changes to Pingling are documented in this file. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.15.0] - 2026-12-28
+
+### Added
+- **Optional Cloud (BYOK) presets in Settings:** One-click presets for **Gemini** (`gemini-2.5-flash-lite`), **DeepSeek** (`deepseek-flash`), **OpenAI** (`gpt-6-luna`), and **HuggingFace Router** (`meta-llama/Llama-3.1-8B-Instruct`), reusing the existing OpenAI-compatible client while keeping local LLMs as default.
+- **Masked API key input:** Changed **Settings → Advanced → API key** to `type="password"` with **Show/Hide** and **Clear** buttons; clicking any cloud preset auto-expands **Advanced** and focuses the key field.
+
+### Fixed
+- **Gemini OpenAI-compatibility URL path (`pingling/llm.py`):** Added `_api_base_url()` so URLs ending in `/openai` (like Gemini's `/v1beta/openai`) don't get a broken extra `/v1` appended.
+
 ## [0.14.0] - 2026-12-28
 
 ### Added

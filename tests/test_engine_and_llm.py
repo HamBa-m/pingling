@@ -143,6 +143,20 @@ def test_strip_reasoning_handles_closed_and_unclosed_think() -> None:
     assert strip_reasoning("Hey! <think>cut off") == "Hey!"
 
 
+def test_api_base_url_for_local_and_cloud_providers() -> None:
+    from pingling.llm import _api_base_url, normalize_base_url
+
+    assert _api_base_url(normalize_base_url("http://127.0.0.1:1234")) == "http://127.0.0.1:1234/v1"
+    assert _api_base_url(normalize_base_url("http://127.0.0.1:11434/v1")) == "http://127.0.0.1:11434/v1"
+    assert _api_base_url(normalize_base_url("https://api.openai.com/v1")) == "https://api.openai.com/v1"
+    assert _api_base_url(normalize_base_url("https://api.deepseek.com/v1")) == "https://api.deepseek.com/v1"
+    assert _api_base_url(normalize_base_url("https://router.huggingface.co/v1")) == "https://router.huggingface.co/v1"
+    assert (
+        _api_base_url(normalize_base_url("https://generativelanguage.googleapis.com/v1beta/openai/"))
+        == "https://generativelanguage.googleapis.com/v1beta/openai"
+    )
+
+
 def test_same_band_fallback_and_k3_streak(tmp_path: Path) -> None:
     class _SpyLLM(_FakeEnglishLLM):
         def __init__(self, reply: str) -> None:

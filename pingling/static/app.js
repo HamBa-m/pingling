@@ -619,6 +619,14 @@
     });
   }
 
+  function syncCloudHighlight(url) {
+    const clean = (url || "").trim().replace(/\/+$/, "").toLowerCase();
+    document.querySelectorAll(".cloud-btn").forEach((btn) => {
+      const target = btn.dataset.url.replace(/\/+$/, "").toLowerCase();
+      btn.classList.toggle("active", target === clean || target.replace(/\/v1$/, "") === clean);
+    });
+  }
+
   function stopPerfPolling() {
     if (perfTimer) {
       clearInterval(perfTimer);
@@ -677,6 +685,9 @@
     $("probe-box").classList.add("hidden");
     syncPresetHighlight(s.llm_base_url);
     syncModelHighlight(s.llm_model);
+    syncCloudHighlight(s.llm_base_url);
+    $("set-key").type = "password";
+    $("btn-toggle-key").textContent = "Show";
     $("settings-modal").classList.remove("hidden");
     refreshSettingsStatus(s.llm_base_url, s.llm_api_key || "local");
     refreshPerf();
@@ -882,9 +893,38 @@
       btn.addEventListener("click", () => {
         $("set-url").value = btn.dataset.url;
         syncPresetHighlight(btn.dataset.url);
+        syncCloudHighlight(btn.dataset.url);
         refreshSettingsStatus(btn.dataset.url, $("set-key").value.trim() || "local");
         refreshPerf();
       });
+    });
+    document.querySelectorAll(".cloud-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $("set-url").value = btn.dataset.url;
+        $("set-model").value = btn.dataset.model;
+        syncPresetHighlight(btn.dataset.url);
+        syncModelHighlight(btn.dataset.model);
+        syncCloudHighlight(btn.dataset.url);
+        const adv = $("settings-advanced");
+        if (adv) adv.open = true;
+        const keyEl = $("set-key");
+        if (!keyEl.value.trim() || keyEl.value.trim() === "local") {
+          keyEl.value = "";
+          keyEl.focus();
+        }
+        refreshSettingsStatus(btn.dataset.url, keyEl.value.trim());
+      });
+    });
+    $("btn-toggle-key").addEventListener("click", () => {
+      const keyEl = $("set-key");
+      const show = keyEl.type === "password";
+      keyEl.type = show ? "text" : "password";
+      $("btn-toggle-key").textContent = show ? "Hide" : "Show";
+    });
+    $("btn-clear-key").addEventListener("click", () => {
+      $("set-key").value = "local";
+      $("set-key").type = "password";
+      $("btn-toggle-key").textContent = "Show";
     });
     document.querySelectorAll(".model-pill").forEach((btn) => {
       btn.addEventListener("click", () => {

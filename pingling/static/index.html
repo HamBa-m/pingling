@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/static/favicons/favicon-16x16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/static/favicons/apple-touch-icon.png" />
   <link rel="manifest" href="/static/favicons/site.webmanifest" />
-  <link rel="stylesheet" href="/static/styles.css?v=0.14.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=0.15.0" />
 </head>
 <body>
   <div id="wa-shell" class="wa-shell">
@@ -120,7 +120,7 @@
 
       <form id="settings-form" class="settings-form">
         <div class="settings-section">
-          <div class="settings-sec-label">Assistant</div>
+          <div class="settings-sec-label">Assistant · Local</div>
           <div class="preset-row">
             <button class="preset-btn" data-url="http://127.0.0.1:1234" type="button">LM Studio</button>
             <button class="preset-btn" data-url="http://127.0.0.1:11434" type="button">Ollama</button>
@@ -131,6 +131,13 @@
             <button class="model-pill" data-model="nvidia/nemotron-3-nano-4b" type="button">Nemotron 3 Nano 4B</button>
             <button class="model-pill" data-model="google/gemma-4-e4b" type="button">Gemma 4 E4B</button>
             <button class="model-pill" data-model="qwen/qwen3-vl-4b" type="button">Qwen3 VL 4B</button>
+          </div>
+          <div class="settings-sec-label" style="margin-top:4px;">Cloud (optional API key)</div>
+          <div class="cloud-preset-row">
+            <button class="cloud-btn" data-url="https://generativelanguage.googleapis.com/v1beta/openai" data-model="gemini-2.5-flash-lite" type="button">Gemini</button>
+            <button class="cloud-btn" data-url="https://api.deepseek.com/v1" data-model="deepseek-flash" type="button">DeepSeek</button>
+            <button class="cloud-btn" data-url="https://api.openai.com/v1" data-model="gpt-6-luna" type="button">OpenAI</button>
+            <button class="cloud-btn" data-url="https://router.huggingface.co/v1" data-model="meta-llama/Llama-3.1-8B-Instruct" type="button">HuggingFace</button>
           </div>
           <div id="settings-status-line" class="settings-status-line">Checking connection…</div>
           <div class="perf-strip" aria-label="Live performance indicators">
@@ -168,7 +175,7 @@
           </label>
         </div>
 
-        <details class="advanced-fold">
+        <details id="settings-advanced" class="advanced-fold">
           <summary>Advanced</summary>
           <div class="advanced-body">
             <label>
@@ -180,8 +187,12 @@
               <input id="set-model" type="text" required />
             </label>
             <label>
-              API key
-              <input id="set-key" type="text" placeholder="local" />
+              API key <small style="font-weight:400;opacity:0.75;">(stored locally in SQLite)</small>
+              <div class="key-input-row">
+                <input id="set-key" type="password" placeholder="local" autocomplete="off" />
+                <button id="btn-toggle-key" class="btn-secondary key-action-btn" type="button">Show</button>
+                <button id="btn-clear-key" class="btn-secondary key-action-btn" type="button">Clear</button>
+              </div>
             </label>
             <div class="adv-test-row">
               <button id="btn-test" class="btn-secondary" type="button">Test connection</button>
@@ -345,6 +356,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=0.14.0"></script>
+  <script src="/static/app.js?v=0.15.0"></script>
 </body>
 </html>

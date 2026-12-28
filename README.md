@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/HamBa-m/pingling/actions/workflows/test.yml/badge.svg)](https://github.com/HamBa-m/pingling/actions/workflows/test.yml)
 
-A calm, WhatsApp-style app for learning Russian just by chatting—powered by local LLMs (`LM Studio`, `Ollama`, `llama.cpp`).
+A calm, WhatsApp-style app for learning Russian just by chatting—**local-first** (`LM Studio`, `Ollama`, `llama.cpp`), with optional cloud API keys (`Gemini`, `DeepSeek`, `OpenAI`, `HuggingFace`).
 
 No courses, no flashcards, no progress bars. Just text four characters living in Saint Petersburg while Russian words naturally slip into the conversation.
 
@@ -64,7 +64,7 @@ Open `http://127.0.0.1:8000` — on first launch, a quick **2-step setup guide**
 *(Optional)* Run tests: `pytest -v` *(inside `.venv`)*  
 *(Optional)* Rebuild the Russian pack: `python scripts/build_ru_pack.py`
 
-> **Local LLM required:** Human chats need a running local LLM server. The **`Pingling ✓`** bot (`report`, `stats`, `words`, `review`, `holidays`, `help`) always works offline.
+> **LLM required:** Human chats need either a local LLM server (`LM Studio`, `Ollama`, `llama.cpp`) or an optional API key under **Settings → Cloud**. The **`Pingling ✓`** bot (`report`, `stats`, `words`, `review`, `holidays`, `help`) always works offline.
 
 ---
 

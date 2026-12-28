@@ -517,6 +517,24 @@ html[data-theme="light"] .ru-token {
 .model-pill:hover { border-color: var(--wa-green); color: var(--wa-text); }
 .model-pill.active { border-color: var(--wa-green); background: rgba(0, 168, 132, 0.16); color: var(--wa-green); }
 
+.cloud-preset-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cloud-btn {
+  background: var(--wa-panel); color: var(--wa-muted);
+  border: 1px solid var(--wa-border); border-radius: 8px;
+  padding: 6px 8px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.cloud-btn:hover { border-color: var(--wa-tick); color: var(--wa-text); }
+.cloud-btn.active { border-color: var(--wa-tick); background: rgba(83, 189, 235, 0.14); color: var(--wa-tick); }
+
+.key-input-row { display: flex; gap: 6px; align-items: stretch; }
+.key-input-row input {
+  flex: 1; min-width: 0;
+  background: var(--wa-chat-bg); color: var(--wa-text);
+  border: 1px solid var(--wa-border); border-radius: 8px; padding: 8px 10px;
+}
+.key-action-btn { padding: 6px 10px; font-size: 0.78rem; }
+
 .perf-strip {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 2px;
 }

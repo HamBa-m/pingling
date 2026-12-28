@@ -32,6 +32,15 @@ def normalize_base_url(base_url: str) -> str:
     return url
 
 
+def _api_base_url(base_url: str) -> str:
+    """Return the exact base prefix for `/models` and `/chat/completions`."""
+    url = base_url.strip().rstrip("/")
+    # Gemini OpenAI-compatibility endpoint ends in `/v1beta/openai` (no trailing `/v1`)
+    if url.endswith("/openai") or url.endswith("/v1"):
+        return url
+    return f"{url}/v1"
+
+
 def _is_loopback(url: str) -> bool:
     return (urlparse(url).hostname or "").lower() in _LOOPBACK
 
@@ -67,11 +76,12 @@ def strip_reasoning(raw_text: str) -> str:
 
 def probe_endpoint(base_url: str, api_key: str = "local", timeout: float = 2.5) -> LLMProbeResult:
     norm = normalize_base_url(base_url)
+    api_base = _api_base_url(norm)
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
     t0 = time.perf_counter()
     try:
         with httpx.Client(trust_env=not _is_loopback(norm), timeout=timeout) as client:
-            resp = client.get(f"{norm}/v1/models", headers=headers)
+            resp = client.get(f"{api_base}/models", headers=headers)
             latency = round((time.perf_counter() - t0) * 1000.0, 1)
             resp.raise_for_status()
             data = resp.json()
@@ -125,7 +135,7 @@ class LocalLLMClient:
         response_format: dict[str, Any] | None = None,
         use_penalties: bool = False,
     ) -> str:
-        url = f"{self.base_url}/v1/chat/completions"
+        url = f"{_api_base_url(self.base_url)}/chat/completions"
         body: dict[str, Any] = {
             "model": self.settings.llm_model,
             "messages": messages,

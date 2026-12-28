@@ -79,9 +79,15 @@ SQLite WAL (data/pingling.sqlite)
 
 ---
 
-## 6. Local LLM Compatibility
+## 6. LLM Compatibility (Local-First + Optional Cloud BYOK)
 
-- Strictly OpenAI-compatible (`/v1/models`, `/v1/chat/completions`), loopback proxy bypass (`trust_env=False`).
+- OpenAI-compatible (`/models`, `/chat/completions`), loopback proxy bypass (`trust_env=False`).
+- `_api_base_url()` preserves `/v1beta/openai` paths (Gemini) without appending a duplicate `/v1`.
+- Optional cloud presets in Settings (stored locally in SQLite, masked password input):
+  - **Gemini:** `https://generativelanguage.googleapis.com/v1beta/openai` (`gemini-2.5-flash-lite`)
+  - **DeepSeek:** `https://api.deepseek.com/v1` (`deepseek-flash`)
+  - **OpenAI:** `https://api.openai.com/v1` (`gpt-6-luna`)
+  - **HuggingFace Router:** `https://router.huggingface.co/v1` (`meta-llama/Llama-3.1-8B-Instruct`)
 - Graceful fallbacks for small local models: `json_schema` → `json_object`, strips `presence_penalty`/`frequency_penalty` on 400/422, strips closed and unclosed `<think>` blocks.
 - Recommended models for 4 GB VRAM laptops (RTX A2000 class): `Ministral 3 3B Q4_K_M`, `Nemotron 3 Nano 4B Q4_K_M`, `Gemma 4 E4B`, `Qwen3 VL 4B`.
 

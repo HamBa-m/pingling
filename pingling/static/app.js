@@ -140,7 +140,10 @@
   }
 
   function avatarHtml(p) {
-    return `<img src="/static/avatars/${escapeHtml(p.persona_id)}.jpg" alt="${escapeHtml(p.name)}" />`;
+    if (p.avatar_url) {
+      return `<img src="${escapeHtml(p.avatar_url)}" alt="${escapeHtml(p.name)}" />`;
+    }
+    return `<span class="avatar-initial">${escapeHtml(p.avatar_initials || "?")}</span>`;
   }
 
   function nameWithBadgeHtml(p) {
@@ -493,10 +496,50 @@
     }
   }
 
+  function syncGenderPills(target, gender) {
+    const clean = (gender || "male").toLowerCase() === "female" ? "female" : "male";
+    $(`${target}-gender`).value = clean;
+    document.querySelectorAll(`.gender-pill[data-target="${target}"]`).forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.gender === clean);
+    });
+    if (target === "onb") {
+      const box = $("onb-preview");
+      if (box) {
+        box.textContent = clean === "female"
+          ? "Your cast: Алина (roommate), Дарья (lab coworker), Сергей Петрович (supervisor), Максим (close friend)."
+          : "Your cast: Артём (roommate), Дмитрий (lab coworker), Елена Сергеевна (supervisor), Мария (close friend).";
+      }
+    }
+  }
+
+  function showOnboardingStep(step) {
+    $("onb-step-1").classList.toggle("hidden", step !== 1);
+    $("onb-step-2").classList.toggle("hidden", step !== 2);
+    $("onb-dot-1").classList.toggle("active", step === 1);
+    $("onb-dot-2").classList.toggle("active", step === 2);
+  }
+
+  function openOnboarding() {
+    const u = (state && state.user) || {};
+    const s = (state && state.settings) || {};
+    $("onb-name").value = u.name && u.name !== "Hambam" ? u.name : "";
+    $("onb-age").value = u.age || 26;
+    $("onb-role").value = u.role || "visiting PhD researcher at St. Petersburg University";
+    syncGenderPills("onb", u.gender || "male");
+    $("onb-url").value = s.llm_base_url || "http://127.0.0.1:1234";
+    $("onb-model").value = s.llm_model || "nvidia/nemotron-3-nano-4b";
+    $("onb-llm-status").textContent = "";
+    $("onb-error").classList.add("hidden");
+    showOnboardingStep(1);
+    $("onboarding-modal").classList.remove("hidden");
+  }
+
   async function openProfile() {
     if (!state) await refreshState();
     const u = (state && state.user) || {};
     $("prof-name").value = u.name || "Hambam";
+    $("prof-age").value = u.age || 26;
+    syncGenderPills("prof", u.gender || "male");
     $("prof-about").value = u.about || "";
     $("prof-role").value = u.role || "";
     $("profile-error").classList.add("hidden");
@@ -532,11 +575,24 @@
         method: "PUT",
         body: JSON.stringify({
           name: $("prof-name").value.trim(),
+          age: parseInt($("prof-age").value, 10) || 26,
+          gender: $("prof-gender").value || "male",
           about: $("prof-about").value.trim(),
           role: $("prof-role").value.trim(),
         }),
       });
       state = res.state;
+      renderHeader(state);
+      renderChatList(state);
+      if (activePersonaId) {
+        const updated = (state.chats || []).find((c) => c.persona_id === activePersonaId);
+        if (updated) {
+          activePersonaData = updated;
+          setAvatarEl($("peer-avatar"), updated);
+          $("peer-name").innerHTML = nameWithBadgeHtml(updated);
+          populateContactDrawer(updated);
+        }
+      }
       $("profile-modal").classList.add("hidden");
     } catch (err) {
       errBox.textContent = `Could not save profile: ${err.message}. (Restart the Pingling server to load the latest update.)`;
@@ -826,7 +882,95 @@
     });
     $("set-model").addEventListener("input", () => syncModelHighlight($("set-model").value));
 
-    refreshState();
+    document.querySelectorAll(".gender-pill").forEach((btn) => {
+      btn.addEventListener("click", () => syncGenderPills(btn.dataset.target, btn.dataset.gender));
+    });
+    $("btn-open-onboarding").addEventListener("click", () => {
+      stopPerfPolling();
+      $("settings-modal").classList.add("hidden");
+      openOnboarding();
+    });
+    $("btn-close-onb").addEventListener("click", async () => {
+      $("onboarding-modal").classList.add("hidden");
+      try {
+        const res = await api("/api/profile", { method: "PUT", body: JSON.stringify({ onboarded: true }) });
+        state = res.state;
+      } catch {
+        // Ignore non-fatal skip error
+      }
+    });
+    $("btn-onb-next").addEventListener("click", () => {
+      if (!$("onb-name").value.trim()) {
+        $("onb-name").focus();
+        return;
+      }
+      showOnboardingStep(2);
+    });
+    $("btn-onb-back").addEventListener("click", () => showOnboardingStep(1));
+    document.querySelectorAll(".onb-preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $("onb-url").value = btn.dataset.url;
+        document.querySelectorAll(".onb-preset-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      });
+    });
+    $("btn-onb-test").addEventListener("click", async () => {
+      const status = $("onb-llm-status");
+      status.textContent = "Checking…";
+      try {
+        const r = await api("/api/settings/test-llm", {
+          method: "POST",
+          body: JSON.stringify({ llm_base_url: $("onb-url").value.trim(), llm_api_key: "local" }),
+        });
+        if (r.reachable) {
+          status.textContent = `Connected (${r.latency_ms}ms)`;
+          if (r.models && r.models.length && !$("onb-model").value.trim()) {
+            $("onb-model").value = r.models[0];
+          }
+        } else {
+          status.textContent = "Offline (you can still continue)";
+        }
+      } catch {
+        status.textContent = "Offline (you can still continue)";
+      }
+    });
+    $("onboarding-form").addEventListener("submit", async (evt) => {
+      evt.preventDefault();
+      const errBox = $("onb-error");
+      errBox.classList.add("hidden");
+      try {
+        await api("/api/settings", {
+          method: "PUT",
+          body: JSON.stringify({
+            llm_base_url: $("onb-url").value.trim(),
+            llm_model: $("onb-model").value.trim(),
+          }),
+        });
+        const res = await api("/api/profile", {
+          method: "PUT",
+          body: JSON.stringify({
+            name: $("onb-name").value.trim(),
+            age: parseInt($("onb-age").value, 10) || 26,
+            gender: $("onb-gender").value || "male",
+            role: $("onb-role").value.trim() || "visiting PhD researcher at St. Petersburg University",
+            onboarded: true,
+          }),
+        });
+        state = res.state;
+        renderHeader(state);
+        renderChatList(state);
+        $("onboarding-modal").classList.add("hidden");
+        refreshHealth();
+      } catch (err) {
+        errBox.textContent = `Could not finish setup: ${err.message}`;
+        errBox.classList.remove("hidden");
+      }
+    });
+
+    refreshState().then(() => {
+      if (state && state.user && state.user.onboarded === false) {
+        openOnboarding();
+      }
+    });
     refreshHealth();
     setTimeout(runProactiveTick, 3500);
     setInterval(runProactiveTick, 180000);

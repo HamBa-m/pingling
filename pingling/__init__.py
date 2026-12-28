@@ -1,4 +1,4 @@
-"""Pingling v0.12.0 — 48h silence check-ins and in-character gap reactions."""
+"""Pingling v0.13.0 — First-time onboarding wizard and gender-adaptive personas."""
 from __future__ import annotations
 
-__version__ = "0.12.0"
+__version__ = "0.13.0"

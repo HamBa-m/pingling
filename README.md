@@ -46,7 +46,7 @@ uv pip install --python .venv/Scripts/python.exe -e ".[dev]"
 .venv/Scripts/python -m pingling --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000`, click **⚙ Settings**, pick `LM Studio`, `Ollama`, or `llama.cpp`, and start chatting.
+Open `http://127.0.0.1:8000` — on first launch, a quick **2-step setup guide** asks for your name, age, gender (adapting the cast to you), and local LLM (`LM Studio`, `Ollama`, or `llama.cpp`).
 
 - **Learning stats dashboard:** `http://127.0.0.1:8000/stats` *(also linked inside **Profile → Journey**)*.
 - **Logs & telemetry dashboard:** `http://127.0.0.1:8000/logs` *(metadata only, no chat text; also linked under **Settings → Advanced**)*.

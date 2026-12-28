@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/static/favicons/favicon-16x16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/static/favicons/apple-touch-icon.png" />
   <link rel="manifest" href="/static/favicons/site.webmanifest" />
-  <link rel="stylesheet" href="/static/styles.css?v=0.11.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=0.13.0" />
 </head>
 <body>
   <div id="wa-shell" class="wa-shell">
@@ -185,6 +185,7 @@
             </label>
             <div class="adv-test-row">
               <button id="btn-test" class="btn-secondary" type="button">Test connection</button>
+              <button id="btn-open-onboarding" class="btn-secondary" type="button">Setup guide</button>
               <a class="btn-secondary" href="/logs" target="_blank" rel="noopener">Open dashboard</a>
               <a class="btn-secondary" href="/api/logs/download" download="pingling.jsonl">Download logs</a>
             </div>
@@ -238,6 +239,20 @@
             <span class="settings-sec-label">Name</span>
             <input id="prof-name" type="text" maxlength="60" required />
           </label>
+          <div class="prof-row-2">
+            <label class="profile-field">
+              <span class="settings-sec-label">Age</span>
+              <input id="prof-age" type="number" min="10" max="120" required />
+            </label>
+            <div class="profile-field">
+              <span class="settings-sec-label">Gender</span>
+              <div class="gender-row">
+                <button type="button" class="gender-pill" data-target="prof" data-gender="male">Male</button>
+                <button type="button" class="gender-pill" data-target="prof" data-gender="female">Female</button>
+              </div>
+              <input id="prof-gender" type="hidden" value="male" />
+            </div>
+          </div>
           <label class="profile-field">
             <span class="settings-sec-label">About</span>
             <input id="prof-about" type="text" maxlength="140" placeholder="visiting PhD researcher · SPbU" />
@@ -256,6 +271,80 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=0.11.0"></script>
+  <!-- First-time Setup Wizard Modal -->
+  <div id="onboarding-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="onb-title">
+    <div class="modal-card onb-card">
+      <div class="modal-head">
+        <h3 id="onb-title">Welcome to Pingling</h3>
+        <button id="btn-close-onb" class="icon-btn" type="button" title="Skip for now">✕</button>
+      </div>
+      <div class="onb-steps">
+        <span id="onb-dot-1" class="onb-step active">1. About you</span>
+        <span id="onb-dot-2" class="onb-step">2. Local LLM</span>
+      </div>
+
+      <form id="onboarding-form" class="settings-form">
+        <div id="onb-step-1" class="settings-section">
+          <p class="onb-note">Your friends in Saint Petersburg adapt to you—switching gender swaps their names and genders naturally while keeping every personality and schedule.</p>
+          <label class="profile-field">
+            <span class="settings-sec-label">Your name</span>
+            <input id="onb-name" type="text" maxlength="60" placeholder="e.g., Alex" required />
+          </label>
+          <div class="prof-row-2">
+            <label class="profile-field">
+              <span class="settings-sec-label">Age</span>
+              <input id="onb-age" type="number" min="10" max="120" value="26" required />
+            </label>
+            <div class="profile-field">
+              <span class="settings-sec-label">Gender</span>
+              <div class="gender-row">
+                <button type="button" class="gender-pill active" data-target="onb" data-gender="male">Male</button>
+                <button type="button" class="gender-pill" data-target="onb" data-gender="female">Female</button>
+              </div>
+              <input id="onb-gender" type="hidden" value="male" />
+            </div>
+          </div>
+          <label class="profile-field">
+            <span class="settings-sec-label">What brings you to St. Petersburg? (role / context)</span>
+            <input id="onb-role" type="text" maxlength="160" placeholder="e.g., visiting PhD researcher, student, engineer" />
+          </label>
+          <div id="onb-preview" class="onb-preview"></div>
+          <div class="modal-actions">
+            <div class="spacer"></div>
+            <button id="btn-onb-next" class="btn-primary" type="button">Next →</button>
+          </div>
+        </div>
+
+        <div id="onb-step-2" class="settings-section hidden">
+          <p class="onb-note">Pingling chats run 100% locally via OpenAI-compatible servers. Pick the one you use (you can change it anytime in Settings).</p>
+          <div class="preset-row">
+            <button class="onb-preset-btn" data-url="http://127.0.0.1:1234" type="button">LM Studio</button>
+            <button class="onb-preset-btn" data-url="http://127.0.0.1:11434" type="button">Ollama</button>
+            <button class="onb-preset-btn" data-url="http://127.0.0.1:8080" type="button">llama.cpp</button>
+          </div>
+          <label class="profile-field">
+            <span class="settings-sec-label">Server address</span>
+            <input id="onb-url" type="url" value="http://127.0.0.1:1234" required />
+          </label>
+          <label class="profile-field">
+            <span class="settings-sec-label">Model name</span>
+            <input id="onb-model" type="text" value="nvidia/nemotron-3-nano-4b" required />
+          </label>
+          <div class="adv-test-row">
+            <button id="btn-onb-test" class="btn-secondary" type="button">Test connection</button>
+            <span id="onb-llm-status" class="subtitle" style="align-self:center;"></span>
+          </div>
+          <div id="onb-error" class="probe-box hidden"></div>
+          <div class="modal-actions">
+            <button id="btn-onb-back" class="btn-secondary" type="button">← Back</button>
+            <div class="spacer"></div>
+            <button class="btn-primary" type="submit">Start chatting</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=0.13.0"></script>
 </body>
 </html>

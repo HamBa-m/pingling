@@ -20,12 +20,14 @@ from pingling.db import PinglingDB
 from pingling.llm import LLMUnavailableError, LocalLLMClient, probe_endpoint
 from pingling.logging_utils import log_event
 from pingling.models import AppSettings, LLMProbeResult
+from pingling.personas_variant import resolve_persona_for_user
 from pingling.proactive import SILENCE_THRESHOLD_HOURS, is_silence_checkin_due, should_persona_initiate
 from pingling.weaver import cyrillic_probability_for_level, extract_english_aliases, weave_russian_tokens
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_PACK_DIR = REPO_ROOT / "packs" / "ru"
 DEFAULT_DB_PATH = REPO_ROOT / "data" / "pingling.sqlite"
+DEFAULT_AVATARS_DIR = Path(__file__).resolve().parent / "static" / "avatars"
 
 MASTERY_WINDOW = 10
 MASTERY_THRESHOLD = 0.80  # strictly > 0.80 over last 10 finalized appearances (>= 9/10 unclicked)
@@ -474,6 +476,7 @@ class PinglingEngine:
         chats: list[dict[str, Any]] = []
         with self.db.transaction() as conn:
             for p in personas:
+                p = resolve_persona_for_user(p, profile["bio"], DEFAULT_AVATARS_DIR)
                 pid = p["persona_id"]
                 last_row = conn.execute(
                     """
@@ -505,6 +508,7 @@ class PinglingEngine:
                         "pronoun": p["pronoun"],
                         "avatar_color": p["avatar_color"],
                         "avatar_initials": p["avatar_initials"],
+                        "avatar_url": p.get("avatar_url"),
                         "last_message": preview,
                         "last_sender": last_row["sender"] if last_row else None,
                         "last_time": last_row["created_at"] if last_row else None,
@@ -528,7 +532,8 @@ class PinglingEngine:
         }
 
     def get_chat_messages(self, persona_id: str) -> dict[str, Any]:
-        persona = self.db.get_persona(persona_id)
+        profile = self.db.get_user_profile(self.user_id)
+        persona = resolve_persona_for_user(self.db.get_persona(persona_id), profile["bio"], DEFAULT_AVATARS_DIR)
         self.db.mark_persona_read(persona_id)
         messages = self.db.get_messages(persona_id, limit=80)
         return {
@@ -538,10 +543,12 @@ class PinglingEngine:
                 "name_en": persona["name_en"],
                 "role": persona["role"],
                 "age": persona["age"],
+                "gender": persona["gender"],
                 "register": persona["register"],
                 "pronoun": persona["pronoun"],
                 "avatar_color": persona["avatar_color"],
                 "avatar_initials": persona["avatar_initials"],
+                "avatar_url": persona.get("avatar_url"),
             },
             "messages": messages,
         }
@@ -556,7 +563,7 @@ class PinglingEngine:
     def send_message(self, persona_id: str, user_text: str) -> dict[str, Any]:
         now_iso = _utc_now().isoformat()
         profile = self.db.get_user_profile(self.user_id)
-        persona = self.db.get_persona(persona_id)
+        persona = resolve_persona_for_user(self.db.get_persona(persona_id), profile["bio"], DEFAULT_AVATARS_DIR)
 
         # Deterministic official Pingling bot: instant reply, zero LLM latency
         if persona_id == BOT_PERSONA_ID:
@@ -720,6 +727,7 @@ class PinglingEngine:
 
         muted = set(profile["settings"].muted_personas)
         for persona in self.db.list_personas():
+            persona = resolve_persona_for_user(persona, profile["bio"], DEFAULT_AVATARS_DIR)
             pid = persona["persona_id"]
             if force_persona_id is not None and pid != force_persona_id:
                 continue

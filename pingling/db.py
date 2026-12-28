@@ -257,8 +257,11 @@ class PinglingDB:
                 ],
             )
 
-            if conn.execute("SELECT user_id FROM user_profile WHERE user_id = ?", (user_id,)).fetchone() is None:
-                bio = manifest.get("user_profile_default", {})
+            existing_user = conn.execute("SELECT bio_json FROM user_profile WHERE user_id = ?", (user_id,)).fetchone()
+            if existing_user is None:
+                bio = dict(manifest.get("user_profile_default", {}))
+                bio.setdefault("gender", "male")
+                bio.setdefault("onboarded", False)
                 conn.execute(
                     """
                     INSERT INTO user_profile (user_id, name, bio_json, current_level_id, settings_json)
@@ -271,6 +274,19 @@ class PinglingDB:
                         json.dumps(AppSettings().model_dump(), ensure_ascii=False),
                     ),
                 )
+            else:
+                bio = json.loads(existing_user["bio_json"] or "{}")
+                if "onboarded" not in bio:
+                    msg_cnt = int(
+                        conn.execute("SELECT COUNT(*) AS c FROM messages WHERE sender = 'user'").fetchone()["c"]
+                    )
+                    # Keep existing populated DBs marked onboarded so returning users aren't interrupted
+                    bio["onboarded"] = msg_cnt > 0
+                    bio.setdefault("gender", "male")
+                    conn.execute(
+                        "UPDATE user_profile SET bio_json = ? WHERE user_id = ?",
+                        (json.dumps(bio, ensure_ascii=False), user_id),
+                    )
         return manifest
 
     def get_b1_b2_bounds(self) -> tuple[int, int]:

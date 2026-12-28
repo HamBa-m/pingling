@@ -103,7 +103,19 @@ def create_app(
     @app.put("/api/profile")
     def update_profile(payload: ProfileUpdateRequest) -> dict[str, Any]:
         eng: PinglingEngine = app.state.engine
-        updates = {k: v.strip() for k, v in payload.model_dump().items() if v is not None}
+        updates: dict[str, Any] = {}
+        for k, v in payload.model_dump().items():
+            if v is None:
+                continue
+            if k == "gender":
+                g = str(v).strip().lower()
+                if g not in ("male", "female"):
+                    raise HTTPException(status_code=400, detail="Gender must be 'male' or 'female'.")
+                updates[k] = g
+            elif isinstance(v, str):
+                updates[k] = v.strip()
+            else:
+                updates[k] = v
         bio = eng.db.update_user_profile(updates, user_id=eng.user_id)
         return {"user": bio, "state": eng.get_app_state()}
 

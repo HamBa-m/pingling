@@ -53,8 +53,11 @@ class MemoryExtractionResult(BaseModel):
 
 class ProfileUpdateRequest(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=60)
+    age: int | None = Field(default=None, ge=10, le=120)
+    gender: str | None = None
     about: str | None = Field(default=None, max_length=140)
     role: str | None = Field(default=None, max_length=160)
+    onboarded: bool | None = None
 
 
 class AvatarUploadRequest(BaseModel):

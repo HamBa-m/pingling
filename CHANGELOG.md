@@ -2,6 +2,14 @@
 
 All notable changes to Pingling are documented in this file. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.13.0] - 2026-12-28
+
+### Added
+- **First-time onboarding wizard (`#onboarding-modal`):** Launches automatically on fresh databases (`onboarded: false`), keeping existing populated databases untouched (`onboarded: true`). Two calm steps: **1. About you** (Name, Age, Gender, Role/context) and **2. Local LLM** (`LM Studio` / `Ollama` / `llama.cpp` preset + optional connection test). Re-openable anytime from **Settings → Advanced → Setup guide**.
+- **Gender-adaptive persona cast (`pingling/personas_variant.py`):** Switching user gender between `male` and `female` swaps each persona's name, gender, avatar, and prompt while preserving identical `persona_id`s, schedules, personalities, and chat histories (**Артём → Алина**, **Дмитрий → Дарья**, **Елена Сергеевна → Сергей Петрович**, **Мария → Максим**). Automatically uses `alina`/`darya`/`sergey`/`maksim` image files when present, with clean initial-letter fallback avatars otherwise.
+- **Dynamic user-bio prompt templating:** Injects each user's actual `name`, `age`, and `role` into persona system prompts instead of hardcoded defaults.
+- **Age & Gender fields in Profile modal:** Edit profile gender/age anytime with instant live cast updates.
+
 ## [0.12.0] - 2026-12-28
 
 ### Added
